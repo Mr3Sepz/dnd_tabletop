@@ -727,6 +727,12 @@ function applyAction(state, who, action) {
       if ('name' in p) sc.name = str(p.name, 80) || sc.name;
       if ('notes' in p) sc.notes = str(p.notes, LONG_TEXT);
       if ('night' in p) sc.night = bool(p.night);
+      if ('tint' in p) {
+        // Farbstich über der ganzen Karte: { color, strength 0,05–0,9 } oder null
+        sc.tint = p.tint && typeof p.tint === 'object'
+          ? { color: color(p.tint.color, '#c0392b'), strength: Math.round(Math.max(0.05, Math.min(0.9, num(p.tint.strength, 0.35))) * 100) / 100 }
+          : null;
+      }
       if ('rain' in p) sc.rain = ['off', 'light', 'medium', 'heavy'].includes(p.rain) ? p.rain : 'off'; // Regen-Overlay
       if ('mapScale' in p) sc.mapScale = Math.min(10, Math.max(0.05, num(p.mapScale, 1)));
       if ('background' in p) {
@@ -860,6 +866,10 @@ function applyAction(state, who, action) {
       else if (sh.color) stroke.color = color(sh.color, { lights: '#ff8c1e', clouds: '#e8eef2', bolts: '#cfe8ff', fires: '#ff7a1a' }[key]);
       // Stärke (0,1–1) und beim Feuer das Flackern (0–1); ohne Angabe bleibt der Standard
       if (!sh.erase && sh.i !== undefined) stroke.i = Math.round(Math.max(0.1, Math.min(1, num(sh.i, 0.6))) * 100) / 100;
+      if (!sh.erase && key === 'lights' && (sh.pulse === 'pulse' || sh.pulse === 'blink')) {
+        stroke.pulse = sh.pulse;
+        stroke.ps = Math.round(Math.max(0.1, Math.min(1, num(sh.ps, 0.5))) * 100) / 100;
+      }
       if (!sh.erase && key === 'fires') stroke.f = Math.round(Math.max(0, Math.min(1, num(sh.f, 0.5))) * 100) / 100;
       sc[key].push(stroke);
       return {};
@@ -1569,7 +1579,7 @@ function viewForPlayer(state, seatNo) {
     activeSceneId: scene.id,
     scenes: [{
       id: scene.id, name: scene.name, background: scene.background, mapScale: scene.mapScale, rotation: scene.rotation || 0,
-      grid: scene.grid, night: scene.night, lights: scene.lights || [], clouds: scene.clouds || [], bolts: scene.bolts || [], fires: scene.fires || [], rain: scene.rain || 'off', tokens, drawings,
+      grid: scene.grid, night: scene.night, lights: scene.lights || [], clouds: scene.clouds || [], bolts: scene.bolts || [], fires: scene.fires || [], tint: scene.tint || null, rain: scene.rain || 'off', tokens, drawings,
       fog: scene.fog.enabled ? { enabled: true, shapes: scene.fog.shapes } : { enabled: false, shapes: [] },
     }],
     seats: state.seats.map((s) => ({ seat: s.seat, playerName: s.playerName, taken: !!s.claimToken, color: s.claimToken ? s.color || null : null })),

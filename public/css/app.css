@@ -693,3 +693,8 @@ fieldset legend .ico { vertical-align: -3px; }
 .paint-range .unit { font-size: 0.75rem; color: var(--muted); min-width: 2.4em; }
 .paint-range .unit:last-child { text-align: right; }
 #toolbar .tb-current { outline: 2px solid var(--accent); }
+/* Linienmodus und Farbstich (Zeichnen und Malen) */
+.straight-toggle { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 0 10px; }
+.straight-toggle .hint { flex: 1; min-width: 140px; }
+.tint-swatch .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; border: 1px solid rgba(0, 0, 0, 0.25); }
+.light-mode { margin: 4px 0 0; }

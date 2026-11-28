@@ -15,6 +15,7 @@ import { AbilitySheet } from './charsheet.js';
 import { ChatPanel } from './chat.js';
 import { WorldMap } from './worldmap.js';
 import { setHelpContext, setHelpOverrides } from './help.js';
+import { LANG } from './i18n.js';
 
 let conn;
 let state = null;        // DM-Sicht vom Server
@@ -356,7 +357,7 @@ function renderToolbar() {
     h('span.tb-sep'),
     h('button.tool', { title: 'Objekt aus der Bildersammlung setzen (z. B. Wagen, Tür)', 'aria-label': 'Objekt setzen', onclick: placeObject }, icon('object')),
     h('button.tool', { title: 'Zauberschablone setzen (Kreis, Kegel, Linie, Würfel)', 'aria-label': 'Zauberschablone setzen', onclick: () => placeTemplate() }, icon('template')),
-    isPaintTool(tool) ? h('button.tool.active.tb-current', { title: `${TOOLS[tool]} – antippen zum Beenden`, 'aria-label': `${TOOLS[tool]} beenden`, onclick: () => setTool('select') }, icon(tool)) : null,
+    ...(isPaintTool(tool) ? [h('button.tool.active.tb-current', { title: `${TOOLS[tool]} – antippen zum Beenden`, 'aria-label': `${TOOLS[tool]} beenden`, onclick: () => setTool('select') }, icon(tool))] : []),
   );
 }
 
@@ -790,6 +791,12 @@ function tabPaint() {
   }, icon(key, 18), ` ${label}`);
   const drawn = sc.drawings.filter((d) => ['rect', 'ellipse', 'line'].includes(d.type));
   return [
+    // Linienmodus: gilt für Freihand, Radierer und alle Pinsel
+    h('div.straight-toggle', {},
+      h(`button.small.tool-btn${board.straightLines ? '.active' : ''}`, { 'aria-pressed': String(board.straightLines), dataset: { straight: '' },
+        title: 'Nur gerade Linien: Anfang antippen, ziehen, loslassen. Gilt für Freihand, Radierer und alle Pinsel.',
+        onclick: () => { board.straightLines = !board.straightLines; renderPanel(true); } }, icon('straight', 18), ` Linienmodus: ${board.straightLines ? 'an' : 'aus'}`),
+      h('span.hint', {}, board.straightLines ? 'Nur gerade Linien; Richtung und Länge legst du beim Ziehen fest.' : 'Freies Malen wie mit einem Stift.')),
     h('fieldset.lights-box', {}, h('legend', {}, 'Zeichnen'),
       h('p.hint', {}, 'Rechtecke, Ellipsen und Freihandlinien, z. B. für Deckung, Gelände oder einen brennenden Busch. Ausgewählte Zeichnung löschen: 🗑 am Rahmen oder Entf.'),
       h('div.row.wrap', {}, tool('rect', 'Rechteck'), tool('ellipse', 'Ellipse'), tool('line', 'Freihand'), tool('eraser', 'Radierer')),
@@ -811,6 +818,7 @@ function tabPaint() {
       h('p.hint', {}, 'Du siehst den Nebel halb durchsichtig, die Spieler schwarz. Figuren im Nebel kommen bei den Spielern gar nicht erst an.')),
     paintBox(sc, 'light'),
     paintBox(sc, 'fire'),
+    tintBox(sc),
     paintBox(sc, 'cloud'),
     paintBox(sc, 'bolt'),
     h('fieldset.lights-box', {}, h('legend', {}, icon('rain', 18), ' Regen'),
@@ -1081,7 +1089,29 @@ function paintBox(sc, kind) {
       paintRange('Pinselgröße', 15, 300, 1, board.brushSizes[kind], (v) => { board.brushSizes[kind] = v; }, ['klein', 'groß']),
       paintRange(kind === 'fire' ? 'Stärke des Scheins' : 'Stärke', 1, 10, 1, Math.round(board.intensity[kind] * 10), (v) => { board.intensity[kind] = v / 10; }, ['schwach', 'stark']),
       kind === 'fire' ? paintRange('Flackern', 0, 10, 1, Math.round(board.fireFlicker * 10), (v) => { board.fireFlicker = v / 10; }, ['ruhig', 'wild']) : null,
+      kind === 'light' ? h('div.field.light-mode', {}, h('span', {}, 'Leuchten'),
+        h('div.row.wrap', {}, ...[[null, 'Ruhig'], ['pulse', 'Pulsieren'], ['blink', 'Blinken']].map(([v, l]) =>
+          h(`button.small${board.lightPulse === v ? '.primary' : ''}`, { 'aria-pressed': String(board.lightPulse === v), dataset: { pulse: v || 'off' },
+            onclick: () => { board.lightPulse = v; renderPanel(true); } }, l)))) : null,
+      kind === 'light' && board.lightPulse ? paintRange('Tempo', 1, 10, 1, Math.round(board.lightPulseSpeed * 10), (v) => { board.lightPulseSpeed = v / 10; }, ['langsam', 'schnell']) : null,
       h('p.hint', {}, 'Gilt für die nächsten Striche. Schon Gemaltes bleibt, wie es ist.')));
+}
+
+/** Farbstich über der ganzen Karte (z. B. Rot bei Gefahr, Grün bei Gift), für alle sichtbar. */
+const TINT_PRESETS = [['#c0392b', 'Rot'], ['#2e8b57', 'Grün'], ['#2b53a7', 'Blau'], ['#7b4fb3', 'Lila'], ['#a0703c', 'Sepia']];
+function tintBox(sc) {
+  const t = sc.tint;
+  const set = (patch) => act({ type: 'scene.update', id: sc.id, patch: { tint: patch ? { ...(t || { color: '#c0392b', strength: 0.35 }), ...patch } : null } });
+  return h('fieldset.lights-box.tint-box', {}, h('legend', {}, icon('tint', 18), ' Farbstich'),
+    h('p.hint', {}, 'Färbt die ganze Karte ein, z. B. rot bei Gefahr oder im Blutrausch, grün bei Giftgas oder Fieberträumen. Alle sehen es.'),
+    h('div.row.wrap', {},
+      h(`button.small${!t ? '.primary' : ''}`, { 'aria-pressed': String(!t), dataset: { tint: 'off' }, onclick: () => set(null) }, 'Aus'),
+      ...TINT_PRESETS.map(([c, l]) => h(`button.small.tint-swatch${t && t.color === c ? '.primary' : ''}`, { dataset: { tint: c }, title: l, onclick: () => set({ color: c }) },
+        h('span.swatch', { style: { background: c } }), ` ${l}`))),
+    h('div.paint-settings', {},
+      h('label.field.paint-color', {}, h('span', {}, 'Eigene Farbe'),
+        h('input', { type: 'color', value: t ? t.color : '#c0392b', onchange: (e) => set({ color: e.target.value }) })),
+      paintRange('Stärke', 1, 9, 1, Math.round((t ? t.strength : 0.35) * 10), (v) => { clearTimeout(tintBox.timer); tintBox.timer = setTimeout(() => set({ strength: v / 10 }), 250); }, ['leicht', 'kräftig'])));
 }
 
 /** Regler mit Beschriftung an beiden Enden, z. B. schwach … stark. */
@@ -1464,6 +1494,11 @@ function tabGame() {
       h('button.small', { onclick: async () => { const r = await conn.request('save.now'); if (r && r.ok) { info.lastSaved = r.lastSaved; toast('Gespeichert'); renderPanel(true); } } }, 'Jetzt speichern'),
       h('a.button.small.primary', { href: `/api/export?session=${encodeURIComponent(conn.session)}`, download: '' }, 'Spielstand herunterladen'),
       h('button.small', { onclick: importSave }, 'Spielstand laden')),
+    h('h3', {}, 'Infotexte als Dokument'),
+    h('p.hint', {}, 'Alle Infopunkte (ⓘ) mit Überschrift und Text in einem Dokument, mit deinen Änderungen. Gut zum Ausdrucken, Nachlesen oder Überarbeiten.'),
+    h('div.row.wrap', {},
+      h('a.button.small', { href: `/api/help-doc.docx?lang=${LANG}&session=${encodeURIComponent(conn.session)}`, download: '' }, 'Word-Datei (.docx)'),
+      h('a.button.small', { href: `/api/help-doc.html?lang=${LANG}&session=${encodeURIComponent(conn.session)}`, target: '_blank', rel: 'noopener' }, 'Zum Drucken / als PDF')),
     h('p.hint', {}, 'Die ZIP-Datei enthält alles: Szenen, Bilder, Figuren, Zeichnungen, Nebel, Werte, Inventare und Notizen. Du kannst sie auch auf einem anderen Rechner laden.'),
     info ? h('p.hint', {}, 'Spielstand-Ordner: ', h('code', {}, info.dataDir)) : null,
     h('h3', {}, 'Beenden'),

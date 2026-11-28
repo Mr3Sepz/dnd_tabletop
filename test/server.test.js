@@ -1175,3 +1175,41 @@ test('Feuerschein: eigene Ebene mit Stärke und Flackern, Stärke auch bei Licht
   assert.equal(sc.fires.length, 0);
   p.c.close(); dm.c.close();
 });
+
+test('Infotexte als Dokument: Word und Druckseite mit DM-Anpassungen, nur für den DM', async () => {
+  const AdmZip = require('adm-zip');
+  const dm = await joinDM();
+  const p = await joinPlayer(1);
+  await act(dm.c, { type: 'help.set', group: 'terms', key: 'ac', lang: 'de', title: 'Rüstungsklasse (RK)', lines: ['Hausregel: Schilde geben +3.'] });
+  assert.equal((await fetch(`${base}/api/help-doc.docx?session=${p.session}`)).status, 403);
+  const res = await fetch(`${base}/api/help-doc.docx?lang=de&session=${dm.session}`);
+  assert.equal(res.status, 200);
+  const zip = new AdmZip(Buffer.from(await res.arrayBuffer()));
+  const xml = zip.readAsText('word/document.xml');
+  for (const part of ['[Content_Types].xml', '_rels/.rels', 'word/styles.xml', 'word/numbering.xml']) assert.ok(zip.getEntry(part), part);
+  assert.match(xml, /Trefferpunkte \(HP\)/);
+  assert.match(xml, /Hausregel: Schilde geben \+3\./);
+  assert.match(xml, /vom DM angepasst/);
+  assert.match(xml, /Bezaubert/);
+  const html = await (await fetch(`${base}/api/help-doc.html?lang=en&session=${dm.session}`)).text();
+  assert.match(html, /<h1>Info texts<\/h1>/);
+  assert.match(html, /Charmed/);
+  await act(dm.c, { type: 'help.set', group: 'terms', key: 'ac', lang: 'de', lines: null });
+  p.c.close(); dm.c.close();
+});
+
+test('Farbstich und pulsierendes Licht', async () => {
+  const dm = await joinDM();
+  const st = inst.getState();
+  const sc = st.scenes.find((x) => x.id === st.activeSceneId);
+  await act(dm.c, { type: 'scene.update', id: sc.id, patch: { tint: { color: '#2e8b57', strength: 3 } } });
+  assert.deepEqual(sc.tint, { color: '#2e8b57', strength: 0.9 });
+  assert.deepEqual(require('../server/state').viewForPlayer(st, 1).scenes[0].tint, sc.tint);
+  await act(dm.c, { type: 'scene.update', id: sc.id, patch: { tint: null } });
+  assert.equal(sc.tint, null);
+  await act(dm.c, { type: 'light.add', sceneId: sc.id, light: { points: [1, 1, 300, 1], r: 40, pulse: 'blink', ps: 0 } });
+  await act(dm.c, { type: 'light.add', sceneId: sc.id, light: { points: [1, 1], r: 40, pulse: 'disco' } });
+  assert.deepEqual([sc.lights.at(-2).pulse, sc.lights.at(-2).ps], ['blink', 0.1]);
+  assert.equal(sc.lights.at(-1).pulse, undefined);
+  dm.c.close();
+});

@@ -777,7 +777,29 @@
   "Letzter Spielstand geladen": "Last saved game loaded",
   "Neues Spiel. Der alte Spielstand liegt im Ordner „alte-spielstaende“.": "New game. The old save is in the “alte-spielstaende” folder.",
   "Erst entscheiden, ob der letzte Spielstand geladen wird": "First decide whether to load the last saved game",
-  "Spielstand nicht lesbar": "Saved game not readable"
+  "Spielstand nicht lesbar": "Saved game not readable",
+  "Farbstich": "Colour tint",
+  "Färbt die ganze Karte ein, z. B. rot bei Gefahr oder im Blutrausch, grün bei Giftgas oder Fieberträumen. Alle sehen es.": "Tints the whole map, e.g. red for danger or a blood rage, green for poison gas or fever dreams. Everyone sees it.",
+  "Sepia": "Sepia",
+  "Eigene Farbe": "Custom colour",
+  "leicht": "light",
+  "kräftig": "strong",
+  "Leuchten": "Glow",
+  "Ruhig": "Steady",
+  "Pulsieren": "Pulse",
+  "Blinken": "Blink",
+  "Tempo": "Speed",
+  "langsam": "slow",
+  "schnell": "fast",
+  "Linienmodus: an": "Line mode: on",
+  "Linienmodus: aus": "Line mode: off",
+  "Nur gerade Linien; Richtung und Länge legst du beim Ziehen fest.": "Straight lines only; drag to set direction and length.",
+  "Freies Malen wie mit einem Stift.": "Free painting like with a pen.",
+  "Nur gerade Linien: Anfang antippen, ziehen, loslassen. Gilt für Freihand, Radierer und alle Pinsel.": "Straight lines only: press at the start, drag, release. Applies to freehand, eraser and all brushes.",
+  "Infotexte als Dokument": "Info texts as a document",
+  "Alle Infopunkte (ⓘ) mit Überschrift und Text in einem Dokument, mit deinen Änderungen. Gut zum Ausdrucken, Nachlesen oder Überarbeiten.": "All info points (ⓘ) with heading and text in one document, including your changes. Good for printing, reading up or reworking.",
+  "Word-Datei (.docx)": "Word file (.docx)",
+  "Zum Drucken / als PDF": "Print / as PDF"
  },
  "patterns": [
   [
@@ -1247,6 +1269,10 @@
   [
    "Größe des Radierers (\\d+)",
    "Eraser size $1"
+  ],
+  [
+   "Tempo (\\d+)",
+   "Speed $1"
   ]
  ]
 }

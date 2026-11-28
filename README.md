@@ -164,6 +164,7 @@ Eine **Szene** ist ein Ort mit eigener Karte, eigenen Figuren, Zeichnungen und e
 - **Karte drehen:** **⟲ 90°** und **⟳ 90°** drehen die ganze Szene. Figuren, Zeichnungen, Nebel und Raster drehen mit, nichts verrutscht. Praktisch, wenn eine Karte im Hochformat ist oder anders herum auf dem Tisch liegen soll.
 - **Nachtfilter:** Macht aus einer Tagkarte eine Nachtszene.
 - **Licht malen** (Tag und Nacht, *Inhalte → Zeichnen und Malen*): **ruhiges** Licht für Fenster, Laternen oder magisches Leuchten. Dort leuchtet es für alle; bei Nacht wird es dort hell. **Farbe**, **Pinselgröße** und **Stärke** (schwach bis stark) stellst du im Kasten *Licht* ein, Standard ist ein warmes Gelb-Orange; Blau passt z. B. für magisches Licht, Grün für Irrlichter. Antippen ohne Ziehen = runder Lichtkreis. Mit **Licht radieren** wischst du über eine helle Stelle und nimmst das Licht dort weg. *Rückgängig* (auch fürs Radieren) und *Alle Lichter löschen* stehen im selben Kasten.
+- **Licht pulsieren oder blinken lassen:** Im Kasten *Licht* wählst du unter *Leuchten* **Ruhig**, **Pulsieren** (sanft heller und dunkler, z. B. ein magischer Kristall) oder **Blinken** (an und aus, z. B. ein Signalfeuer oder eine Warnrune). Bei Pulsieren und Blinken gibt es einen Regler **Tempo** (langsam bis schnell). Jedes so gemalte Licht behält seine Einstellung.
 - **Feuerschein malen:** bewusst getrennt vom Licht. Der Schein **flackert** unruhig, Stück für Stück verschieden, wie bei Fackeln, Lagerfeuern, Kaminen oder einem brennenden Haus. Im Kasten *Feuerschein* stellst du **Stärke des Scheins** (schwach bis stark) und **Flackern** (ruhig bis wild) ein, dazu Farbe und Pinselgröße. Bei Nacht hellt der Feuerschein die Dunkelheit auf. **Feuerschein radieren** nimmt ihn an einer Stelle wieder weg.
 
   <img src="docs/img/70-feuerschein.webp" width="460" alt="Flackernder Feuerschein neben dem Wagen bei Nacht">
@@ -172,6 +173,12 @@ Eine **Szene** ist ein Ort mit eigener Karte, eigenen Figuren, Zeichnungen und e
 - **Blitze malen:** Du malst ein Gebiet, z. B. unter einer Gewitterwolke. Dort **blitzt es grell auf**, ein kräftiger Lichtschein ohne gezackte Linien. Zufällig ist das Timing: mal lange nichts, dann ein Flackern, ein-, zwei- oder dreimal hintereinander. Jedes gemalte Gebiet blitzt für sich. Die **Farbe des Blitzlichts** wählst du unter dem Werkzeug (Standard: kaltes Weiß). **Blitze radieren** nimmt Gebiete wieder weg. Alle sehen es; im Fog of War bleibt es verborgen.
 
   <img src="docs/img/66-blitze.webp" width="460" alt="Greller Blitzschein über dem Waldweg">
+- **Linienmodus** (Knopf ganz oben in *Zeichnen und Malen*, an/aus): Statt frei zu malen, ziehst du **nur gerade Linien**. Wo du ansetzt, ist der Anfang, wo du loslässt, das Ende; Richtung und Länge legst du also beim Ziehen fest, auch wenn die Hand wackelt. Gilt für Freihand, Radierer und alle Pinsel (Fog of War, Licht, Feuerschein, Nebel, Blitze). Praktisch für Mauern, Fackelreihen an einer Wand oder einen geraden Nebelstreifen.
+
+  <img src="docs/img/73-linienmodus.webp" width="460" alt="Gerader Nebelstreifen im Linienmodus">
+- **Farbstich:** färbt die **ganze Karte** ein, für alle sichtbar: **Rot**, **Grün**, **Blau**, **Lila**, **Sepia** oder eine eigene Farbe, mit Regler **Stärke** (leicht bis kräftig). Rot passt z. B. für Gefahr oder einen Blutrausch, Grün für Giftgas oder einen Fiebertraum, Sepia für eine Rückblende. Der Farbton ändert sich, Helligkeit und Kontrast der Karte bleiben. Er gilt pro Szene, *Aus* nimmt ihn weg.
+
+  <img src="docs/img/74-farbstich.webp" width="460" alt="Waldweg mit Rotstich"> <img src="docs/img/75-farbstich-gruen.webp" width="200" alt="Spielersicht am Handy mit Grünstich">
 - **Regen:** *Aus · Niesel · Regen · Starkregen*. Ein animierter Regen fällt über die ganze Karte, für alle sichtbar. Er gilt pro Szene.
 
   <img src="docs/img/68-regen.webp" alt="Starkregen über dem Waldweg">
@@ -717,6 +724,14 @@ Die Texte sind kurze deutsche Zusammenfassungen der **5e-Regeln von 2014 (SRD 5.
 
 <img src="docs/img/34-infotext-aendern.webp" alt="Dialog: Infotext ändern">
 
+**Alle Infotexte als Dokument:** Im Reiter *Spiel* unter *Infotexte als Dokument* bekommst du alle Infopunkte mit Überschrift und Text auf einmal, erst die Begriffe, dann die Zustände, jeweils mit dem englischen Begriff dahinter. Deine Änderungen sind schon drin und als „vom DM angepasst“ markiert.
+- **Word-Datei (.docx):** zum Weiterbearbeiten, z. B. als Grundlage für eigene Hausregeln. Die Überschriften sind echte Word-Überschriften, das Inhaltsverzeichnis lässt sich also mit einem Klick erzeugen.
+- **Zum Drucken / als PDF:** öffnet eine schlichte Seite; *Drucken* → *Als PDF speichern*.
+
+Die Sprache richtet sich nach der Oberfläche (DE oder EN).
+
+<img src="docs/img/76-infotexte-dokument.webp" width="460" alt="Druckansicht der Infotexte mit Begriffen und englischem Begriff dahinter">
+
 ---
 
 ## Notizen, Speichern, Beenden
@@ -773,6 +788,8 @@ Münzen und Gegenstände findest du im Reiter **[Inventar](#10-inventar)**.
 | Bild als NPC, Objekt, Karte, Weltkarte | *Bilder* → Bild antippen |
 | Spielerbild zuordnen | *Bilder* → *Charaktere/NPCs* → Bild antippen → **Porträt für …** |
 | Trank: +8 Stärke für 8 Runden | Bogen → *Attribute* → **+ Effekt hinzufügen** |
+| Rotstich bei Gefahr | *Zeichnen und Malen* → **Farbstich** → Rot |
+| Infotexte ausdrucken oder bearbeiten | *Spiel* → **Infotexte als Dokument** |
 | Lagerfeuer bei Nacht | *Inhalte → Szenen* → Nachtfilter, dann *Zeichnen und Malen* → **Feuerschein malen** (Flackern und Stärke einstellen) |
 | Nebelschwaden über dem Sumpf | *Zeichnen und Malen* → **Nebel malen** (weg mit **Nebel radieren**) |
 | Gewitter | *Zeichnen und Malen* → **Blitze malen** und **Regen** |

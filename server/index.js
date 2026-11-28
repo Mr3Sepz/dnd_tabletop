@@ -8,6 +8,7 @@ const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const helpDoc = require('./helpdoc');
 const { spawn } = require('child_process');
 const express = require('express');
 const { Server } = require('socket.io');
@@ -145,6 +146,15 @@ function createApp(overrides = {}) {
     res.set('Content-Type', 'application/zip');
     res.set('Content-Disposition', `attachment; filename="${name}"`);
     res.send(store.exportZip(state));
+  });
+
+  // Infotexte (alle ⓘ) als Dokument: Word oder druckbare Seite, mit den Anpassungen des DM
+  app.get('/api/help-doc.:fmt(docx|html)', requireDM, (req, res) => {
+    const lang = req.query.lang === 'en' ? 'en' : 'de';
+    if (req.params.fmt === 'html') return res.type('html').send(helpDoc.helpDocHtml(state, lang));
+    res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    res.set('Content-Disposition', `attachment; filename="${lang === 'en' ? 'info-texts' : 'infotexte'}.docx"`);
+    res.send(helpDoc.helpDocDocx(state, lang));
   });
 
   // Den beim Start gefundenen, noch nicht geladenen Spielstand herunterladen

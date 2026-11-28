@@ -123,6 +123,10 @@ Grundlage sind die vom DM bestätigte Featureliste (20.11.2026) und die Vorschl�
 | — | Feuerschein | ✅ | Eigene Ebene neben dem Licht, flackert stückweise, Stärke und Flackern einstellbar, hellt die Nacht auf |
 | — | Stärke-Regler | ✅ | Licht, Feuerschein, Nebel, Blitze: Stärke schwach–stark je Strich, dazu Pinselgröße je Malart |
 | — | Rückfrage beim Start | ✅ | Letzter Spielstand: Laden, Nicht laden (alter Stand nach `alte-spielstaende/`), Herunterladen; Autosave wartet bis zur Entscheidung; `autoLoadSave` für das alte Verhalten |
+| — | Licht pulsieren/blinken | ✅ | Leuchten: Ruhig, Pulsieren, Blinken, mit Tempo; je Lichtstrich gespeichert |
+| — | Linienmodus | ✅ | An/aus: nur gerade Linien für Freihand, Radierer und alle Pinsel |
+| — | Farbstich | ✅ | Ganze Karte einfärben (Rot, Grün, Blau, Lila, Sepia, eigene Farbe), Stärke, pro Szene, für alle |
+| — | Infotexte als Dokument | ✅ | Alle Infopunkte mit Überschrift als Word-Datei oder Druckseite, mit DM-Anpassungen |
 | — | Regen | ✅ | Animiertes Overlay pro Szene: Aus, Niesel, Regen, Starkregen; für alle sichtbar |
 | — | Reiter „Inhalte“ | ✅ | Unterreiter Szenen · Figuren · Bilder · Zeichnen und Malen (Zeichnen, Fog of War, Licht, Feuerschein, Nebel, Blitze, Regen, mit allen Einstellungen); Zeichnen/Malen nur noch dort, nicht in der Werkzeugleiste; Unterreiter bleiben beim Scrollen stehen |
 | — | Eigene Symbole | ✅ | SVG-Symbole statt Emojis in der Werkzeugleiste und bei Weltkarte, Chat, Tagebuch, Würfel |

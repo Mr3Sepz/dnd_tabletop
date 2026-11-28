@@ -73,7 +73,10 @@ export class Board {
     this.fogLayer = new Konva.Layer({ listening: false });
     this.tokenLayer = new Konva.Layer();
     this.uiLayer = new Konva.Layer();
-    this.stage.add(this.mapLayer, this.drawLayer, this.fxLayer, this.fogLayer, this.tokenLayer, this.uiLayer);
+    this.tintLayer = new Konva.Layer({ listening: false }); // Farbstich über der ganzen Karte
+    this.stage.add(this.mapLayer, this.drawLayer, this.fxLayer, this.fogLayer, this.tokenLayer, this.tintLayer, this.uiLayer);
+    this.tintLayer.getCanvas()._canvas.style.mixBlendMode = 'color';
+    this.straightLines = false; // Linienmodus beim Malen
     this.boltColor = '#e6f0ff'; // Farbe des Blitzlichts
     this.boltTimer = setInterval(() => this.#boltTick(), 90);
     this.transformer = new Konva.Transformer({ rotationSnaps: [0, 45, 90, 135, 180, 225, 270, 315], ignoreStroke: true, anchorSize: 10, borderStroke: '#8b2e1f', anchorStroke: '#8b2e1f' });
@@ -93,6 +96,8 @@ export class Board {
     this.brushSizes = { fog: 60, light: 60, fire: 50, cloud: 60, bolt: 60 }; // Pinselgröße je Malart
     this.intensity = { light: 0.6, fire: 0.6, cloud: 0.6, bolt: 0.6 }; // Stärke 0,1–1
     this.fireFlicker = 0.5; // wie stark der Feuerschein flackert, 0–1
+    this.lightPulse = null; // null = ruhig, 'pulse' = sanft pulsieren, 'blink' = an/aus
+    this.lightPulseSpeed = 0.5; // Tempo 0,1–1
     this.eraserRadius = 18;
     this.lightColor = '#ffb050'; // ruhiges, warmes Licht
     this.fireColor = '#ff7a1a'; // Feuerschein
@@ -216,8 +221,9 @@ export class Board {
     this.state = state;
     const sceneChanged = !this.scene || !scene || this.scene.id !== scene.id;
     this.scene = scene;
-    if (sceneChanged) { this.selection.clear(); this.selectedDrawing = null; this.fxLayer.destroyChildren(); this.boltCache = null; }
+    if (sceneChanged) { this.selection.clear(); this.selectedDrawing = null; this.fxLayer.destroyChildren(); this.boltCache = null; this.fireCache = null; this.pulseCache = null; }
     this.#updateFire(scene);
+    this.#updateTint(scene);
     for (const id of [...this.selection]) if (!scene || !scene.tokens.some((t) => t.id === id)) this.selection.delete(id);
     this.#drawMap();
     this.#drawDrawings();
@@ -303,13 +309,14 @@ export class Board {
     // ein Radierstrich nimmt das Licht an seiner Stelle wieder weg. Spätere Lichter können dort neu leuchten.
     let blobs = [];
     const flush = () => {
-      if (night) for (const [x, y, r, , k] of blobs) {
-        const a = Math.min(1, k);
+      if (night) for (const [x, y, r, , k, anim] of blobs) {
+        const a = Math.min(1, k) * (anim ? 0.5 : 1); // pulsierende Lichter: Schein im fxLayer, hier nur halb hell
         const hole = radial(x, y, r * (0.75 + 0.25 * Math.min(1.6, k)), [0, `rgba(0,0,0,${a})`, 0.55, `rgba(0,0,0,${0.85 * a})`, 1, 'rgba(0,0,0,0)']);
         hole.globalCompositeOperation('destination-out');
         group.add(hole);
       }
-      for (const [x, y, r, c, k] of blobs) {
+      for (const [x, y, r, c, k, anim] of blobs) {
+        if (anim) continue;
         const [R, G, B] = rgb(c || '#ff8c1e');
         const a = (night ? [0.38, 0.18] : [0.42, 0.2]).map((v) => Math.min(0.95, v * k));
         group.add(radial(x, y, r, [0, `rgba(${R},${G},${B},${a[0]})`, 0.55, `rgba(${Math.round(R * 0.94)},${Math.round(G * 0.7)},${Math.round(B * 0.7)},${a[1]})`, 1, `rgba(${R},${G},${B},0)`]));
@@ -327,7 +334,7 @@ export class Board {
         if (night) group.add(new Konva.Line({ ...line, stroke: '#0a1440', opacity: 0.62 }));
         continue;
       }
-      for (const [x, y] of strokeBlobs(l.points, l.r)) blobs.push([x, y, l.r, l.color, power(l)]);
+      for (const [x, y] of strokeBlobs(l.points, l.r)) blobs.push([x, y, l.r, l.color, power(l), !!l.pulse]);
     }
     flush();
     // Feuerschein: Die Dunkelheit wird dort ruhig aufgehellt, das Flackern liegt darüber im fxLayer
@@ -530,6 +537,7 @@ export class Board {
    * die unabhängig voneinander heller und dunkler werden. Stärke (i) und Flackern (f) je Strich.
    */
   #updateFire(scene) {
+    this.#updatePulse(scene);
     const strokes = (scene && scene.fires) || [];
     if (this.fireCache && this.fireCache.key === strokes) return;
     if (this.fireCache) for (const c of this.fireCache.chunks) c.node.destroy();
@@ -555,7 +563,43 @@ export class Board {
     this.fxLayer.batchDraw();
   }
 
+  /** Pulsierende oder blinkende Lichter: eigener Schein im fxLayer, dessen Helligkeit sich ändert. */
+  #updatePulse(scene) {
+    const strokes = (scene && scene.lights) || [];
+    if (this.pulseCache && this.pulseCache.key === strokes) return;
+    if (this.pulseCache) for (const c of this.pulseCache.items) c.node.destroy();
+    const items = [];
+    const night = !!(scene && scene.night);
+    for (const ar of paintAreas(strokes)) {
+      if (!ar.pulse) continue;
+      const [R, G, B] = rgb(ar.color || '#ffb050');
+      const a = (night ? [0.6, 0.28] : [0.5, 0.24]).map((v) => Math.min(1, v * Math.min(1.67, ar.k)));
+      const g = new Konva.Group({ listening: false, globalCompositeOperation: 'lighter' });
+      for (const [x, y] of ar.blobs) {
+        const rr = ar.r * 1.35;
+        g.add(new Konva.Circle({ x, y, radius: rr,
+          fillRadialGradientStartPoint: { x: 0, y: 0 }, fillRadialGradientStartRadius: 0,
+          fillRadialGradientEndPoint: { x: 0, y: 0 }, fillRadialGradientEndRadius: rr,
+          fillRadialGradientColorStops: [0, `rgba(${R},${G},${B},${a[0]})`, 0.55, `rgba(${R},${G},${B},${a[1]})`, 1, `rgba(${R},${G},${B},0)`] }));
+      }
+      this.fxLayer.add(g);
+      // Tempo 0,1–1 → 0,25–2 Zyklen pro Sekunde
+      items.push({ node: g, mode: ar.pulse, hz: 0.25 + ar.ps * 1.75, p: Math.random() });
+    }
+    this.pulseCache = { key: strokes, items };
+    this.fxLayer.batchDraw();
+  }
+
   #fireTick() {
+    const pc = this.pulseCache;
+    if (pc && pc.items.length && !document.hidden) {
+      const t = performance.now() / 1000;
+      for (const it of pc.items) {
+        const ph = (t * it.hz + it.p) % 1;
+        it.node.opacity(it.mode === 'blink' ? (ph < 0.5 ? 1 : 0) : 0.15 + 0.85 * (0.5 - 0.5 * Math.cos(ph * Math.PI * 2)));
+      }
+      if (!this.fireCache || !this.fireCache.chunks.length) this.fxLayer.batchDraw();
+    }
     const c = this.fireCache;
     if (!c || !c.chunks.length || document.hidden) return;
     const t = performance.now() / 1000;
@@ -568,6 +612,20 @@ export class Board {
       ch.node.opacity(Math.max(0.05, ch.level * wave));
     }
     this.fxLayer.batchDraw();
+  }
+
+  /** Farbstich: farbige Fläche über der Karte, die per mix-blend-mode „color“ den Farbton verschiebt. */
+  #updateTint(scene) {
+    const t = scene && scene.tint;
+    const { w, h } = this.mapSize(scene);
+    const key = t ? `${t.color}|${t.strength}|${w}|${h}` : '';
+    if (this.tintKey === key) return;
+    this.tintKey = key;
+    this.tintLayer.destroyChildren();
+    if (t) {
+      this.tintLayer.add(new Konva.Rect({ x: 0, y: 0, width: w, height: h, fill: t.color, opacity: t.strength, listening: false }));
+    }
+    this.tintLayer.batchDraw();
   }
 
   /** Regen: einfache Animation über der ganzen Karte (Bildschirm-Ebene), Stärke aus scene.rain. */
@@ -1020,6 +1078,13 @@ export class Board {
         const dist = gridDistance(p.x - draft.start.x, p.y - draft.start.y, this.scene.grid, draft.start);
         this.#showDragInfo(p.x, p.y - 14 / stage.scaleX(), `${dist.feet} ft (${dist.cells} ${LANG === 'en' ? (dist.cells === 1 ? 'square' : 'squares') : (dist.cells === 1 ? 'Feld' : 'Felder')})`);
       } else {
+        if (this.straightLines && (draft.kind === 'line' || draft.kind === 'eraser' || paintKind(draft.kind))) {
+          // Linienmodus: nur Anfang und Ende, Richtung und Länge per Ziehen
+          draft.points = [draft.points[0], draft.points[1], p.x, p.y];
+          draft.node.points(draft.points);
+          this.uiLayer.batchDraw();
+          return;
+        }
         const last = draft.points.slice(-2);
         if (Math.hypot(p.x - last[0], p.y - last[1]) < 4 / stage.scaleX()) return;
         draft.points.push(p.x, p.y);
@@ -1061,7 +1126,11 @@ export class Board {
         const k = paintKind(d.kind);
         const erase = d.kind.endsWith('-eraser');
         const stroke = { points: d.points, r: this.brushRadiusFor(d.kind), erase, color: this.colorFor(k) };
-        if (!erase) { stroke.i = this.intensity[k]; if (k === 'fire') stroke.f = this.fireFlicker; }
+        if (!erase) {
+          stroke.i = this.intensity[k];
+          if (k === 'fire') stroke.f = this.fireFlicker;
+          if (k === 'light' && this.lightPulse) { stroke.pulse = this.lightPulse; stroke.ps = this.lightPulseSpeed; }
+        }
         this.opts.onPaint?.(k, stroke);
       } else if (d.kind === 'eraser') {
         this.#erase(d.points, this.eraserRadius);
@@ -1117,7 +1186,7 @@ function paintAreas(strokes) {
     for (const [x, y] of strokeBlobs(b.points, b.r)) {
       if (!strokes.slice(i + 1).some((e) => e.erase && segNear(e.points, x, y, e.r))) blobs.push([x, y]);
     }
-    if (blobs.length) areas.push({ blobs, r: b.r, color: b.color, k: power(b), f: typeof b.f === 'number' ? b.f : 0.5 });
+    if (blobs.length) areas.push({ blobs, r: b.r, color: b.color, k: power(b), f: typeof b.f === 'number' ? b.f : 0.5, pulse: b.pulse || null, ps: typeof b.ps === 'number' ? b.ps : 0.5 });
   });
   return areas;
 }
@@ -1128,7 +1197,14 @@ function strokeBlobs(points, r) {
   let lx = null; let ly = null;
   for (let i = 0; i + 1 < points.length; i += 2) {
     const x = points[i]; const y = points[i + 1];
-    if (lx === null || Math.hypot(x - lx, y - ly) >= step || i + 2 >= points.length) { out.push([x, y]); lx = x; ly = y; }
+    if (lx === null) { out.push([x, y]); lx = x; ly = y; continue; }
+    // lange gerade Stücke (Linienmodus) gleichmäßig auffüllen
+    const d = Math.hypot(x - lx, y - ly);
+    if (d >= step * 2) {
+      const n = Math.floor(d / step);
+      for (let k = 1; k < n; k++) out.push([lx + ((x - lx) * k) / n, ly + ((y - ly) * k) / n]);
+    }
+    if (d >= step || i + 2 >= points.length) { out.push([x, y]); lx = x; ly = y; }
   }
   return out;
 }

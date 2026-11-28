@@ -643,7 +643,7 @@ try:
         assert mia.evaluate("window.dnd.board.scene.rain") == 'heavy'
         assert dm.locator('.rain-overlay').count() == 1 and mia.locator('.rain-overlay').count() == 1
         shot(dm, '68-regen.png')
-        dm.get_by_role('button', name='Aus', exact=True).click(); time.sleep(0.4)
+        dm.click('#tabBody button[data-rain=off]'); time.sleep(0.4)
         assert dm.locator('.rain-overlay').count() == 0
 
         # Unterreiter bleiben stehen, nur der Inhalt scrollt
@@ -679,6 +679,50 @@ try:
         sub(dm, 'scenes')
         dm.locator('label.check', has_text='Nachtfilter').locator('input').uncheck(); time.sleep(0.4)
         sub(dm, 'paint')
+
+        # Linienmodus: nur gerade Linien, egal wie die Maus wandert
+        dm.click('#tabBody button[data-straight]'); time.sleep(0.2)
+        assert dm.evaluate("window.dnd.board.straightLines") is True
+        dm.locator('#tabBody button.tool-btn', has_text='Nebel malen').click(); time.sleep(0.2)
+        x1, y1 = world(dm, G * 8, G * 3); x2, y2 = world(dm, G * 14, G * 6)
+        dm.mouse.move(x1, y1); dm.mouse.down()
+        for i in range(1, 12): dm.mouse.move(x1 + (x2 - x1) * i / 11, y1 + (y2 - y1) * i / 11 + (40 if i % 2 else -40))
+        dm.mouse.move(x2, y2); dm.mouse.up(); time.sleep(0.5)
+        pts = dm.evaluate("window.dnd.board.scene.clouds.at(-1).points")
+        assert len(pts) == 4, pts
+        shot(dm, '73-linienmodus.png')
+        dm.evaluate("window.dnd.act({ type: 'cloud.undo', sceneId: window.dnd.board.scene.id })")
+        dm.click('#tabBody button[data-straight]'); time.sleep(0.2)
+        assert dm.evaluate("window.dnd.board.straightLines") is False
+
+        # Licht blinkt
+        light_box = dm.locator('#tabBody fieldset', has_text='Farbe des Lichts')
+        light_box.locator('button.tool-btn', has_text='Licht malen').click(); time.sleep(0.2)
+        light_box.locator('button[data-pulse=blink]').click(); time.sleep(0.2)
+        assert dm.locator('#tabBody .paint-range', has_text='Tempo').count() == 1
+        drag_world(dm, (G * 6, G * 8), (G * 6.2, G * 8.1)); time.sleep(0.5)
+        assert mia.evaluate("window.dnd.board.scene.lights.at(-1).pulse") == 'blink'
+        seen = set()
+        for _ in range(16):
+            seen.add(dm.evaluate("window.dnd.board.pulseCache.items[0].node.opacity()")); time.sleep(0.09)
+        assert seen == {0, 1}, f'Licht blinkt an und aus: {seen}'
+        light_box.locator('button[data-pulse=pulse]').click(); time.sleep(0.2)
+        assert dm.evaluate("window.dnd.board.lightPulse") == 'pulse'
+        dm.evaluate("window.dnd.act({ type: 'light.undo', sceneId: window.dnd.board.scene.id })"); time.sleep(0.3)
+        light_box = dm.locator('#tabBody fieldset', has_text='Farbe des Lichts')
+        light_box.locator('button[data-pulse=off]').click()
+        dm.click('button.tool[title="Auswählen und Verschieben"]'); time.sleep(0.2)
+
+        # Farbstich über der ganzen Karte
+        dm.click('#tabBody button[data-tint="#c0392b"]'); time.sleep(0.6)
+        assert mia.evaluate("window.dnd.board.scene.tint.color") == '#c0392b'
+        assert mia.evaluate("window.dnd.board.tintLayer.children.length") == 1
+        assert 'null' not in dm.locator('#toolbar').inner_text()
+        shot(dm, '74-farbstich.png')
+        dm.click('#tabBody button[data-tint="#2e8b57"]'); time.sleep(0.6)
+        shot(mia, '75-farbstich-gruen.png')
+        dm.click('#tabBody button[data-tint=off]'); time.sleep(0.4)
+        assert mia.evaluate("window.dnd.board.scene.tint") is None
         dm.locator('#tabBody button.tool-btn', has_text='Blitze malen').click(); time.sleep(0.2)
         drag_world(dm, (G * 11, G * 2.5), (G * 15, G * 3.5)); time.sleep(0.3)
         assert dm.evaluate("window.dnd.board.scene.bolts.at(-1).color") == '#e6f0ff'
@@ -1014,6 +1058,14 @@ try:
 
         step('Spiel: Einladen, Plätze, Speichern')
         dm.click('#tabs button[data-tab=game]'); time.sleep(0.8)
+        # Infotexte als Dokument
+        href = dm.locator('a.button', has_text='Word-Datei').get_attribute('href')
+        r = dm.evaluate("(u) => fetch(u).then((x) => [x.status, x.headers.get('content-type')])", href)
+        assert r[0] == 200 and 'wordprocessingml' in r[1], r
+        hp = b.new_page(locale='de-DE', viewport={'width': 900, 'height': 900})
+        hp.goto(BASE + dm.locator('a.button', has_text='Zum Drucken').get_attribute('href')); time.sleep(0.4)
+        assert hp.locator('h3', has_text='Trefferpunkte (HP)').count() == 1 and hp.locator('h2').count() == 2
+        hp.screenshot(path=os.path.join(OUT, '76-infotexte-dokument.png')); hp.close()
         panel_shot(dm, '12-spiel.png', 750)
 
         step('DM ohne Karte')
