@@ -1213,3 +1213,146 @@ test('Farbstich und pulsierendes Licht', async () => {
   assert.equal(sc.lights.at(-1).pulse, undefined);
   dm.c.close();
 });
+
+test('Karten: Stapel, ziehen, Hand, Tisch, verdeckt/offen, Rechte', async () => {
+  const dm = await joinDM();
+  const p1 = await joinPlayer(1);
+  const p2 = await joinPlayer(2);
+  const st = inst.getState();
+  const sc = st.scenes.find((x) => x.id === st.activeSceneId);
+  const S = require('../server/state');
+  assert.equal((await act(p1.c, { type: 'deck.create', name: 'X' })).ok, false, 'nur der DM legt Stapel an');
+  const deckId = (await act(dm.c, { type: 'deck.create', name: 'Ereignisse' })).result.id;
+  await act(dm.c, { type: 'deck.cardAdd', deckId, card: { name: 'Nebel', text: 'Sicht 1 Feld', count: 3 } });
+  await act(dm.c, { type: 'deck.cardAdd', deckId, card: { name: 'Fledermäuse', count: 2 } });
+  const deck = st.decks.find((d) => d.id === deckId);
+  assert.equal(deck.pile.length, 5);
+  // Spieler dürfen erst ziehen, wenn der DM es erlaubt
+  assert.equal((await act(p1.c, { type: 'card.draw', deckId })).ok, false);
+  await act(dm.c, { type: 'deck.update', id: deckId, patch: { playersDraw: true } });
+  const drawn = (await act(p1.c, { type: 'card.draw', deckId, count: 2 })).result.ids;
+  assert.equal(st.hands['1'].length, 2);
+  assert.equal((await act(p1.c, { type: 'card.draw', deckId, to: { zone: 'hand', holder: 2 } })).ok, false, 'nicht auf fremde Hände');
+  // Sicht: eigene Hand mit Vorderseite, fremde nur als Anzahl, keine Vorlagen
+  let v1 = S.viewForPlayer(st, 1); let v2 = S.viewForPlayer(st, 2);
+  assert.ok(v1.hands['1'][0].face.name);
+  assert.equal(v2.hands['1'], undefined);
+  assert.equal(v2.handCounts['1'], 2);
+  assert.equal(v2.decks[0].cards, undefined, 'Spieler sehen die Kartenliste nicht');
+  assert.equal(v2.decks[0].pileCount, 3);
+  // verdeckt auf den Tisch: nur Besitzer und DM sehen die Vorderseite
+  await act(p1.c, { type: 'card.move', id: drawn[0], to: { zone: 'table', x: 100, y: 120, faceUp: false } });
+  v1 = S.viewForPlayer(st, 1); v2 = S.viewForPlayer(st, 2);
+  assert.ok(v1.table[0].face, 'Besitzer sieht seine verdeckte Karte');
+  assert.equal(v2.table[0].face, undefined, 'andere sehen nur die Rückseite');
+  assert.equal(v2.table[0].back.deckName, 'Ereignisse');
+  assert.ok(S.viewForDM(st).table[0].face);
+  assert.equal((await act(p2.c, { type: 'card.flip', id: drawn[0] })).ok, false, 'fremde Karte nicht umdrehen');
+  await act(p1.c, { type: 'card.flip', id: drawn[0] });
+  assert.ok(S.viewForPlayer(st, 2).table[0].face, 'aufgedeckt: alle sehen sie');
+  assert.equal(st.cardTable[0].sceneId, sc.id);
+  // verschieben behält Lage, ablegen, Ablage oben sichtbar
+  await act(p1.c, { type: 'card.move', id: drawn[0], to: { zone: 'table', x: 300, y: 50 } });
+  assert.deepEqual([st.cardTable[0].x, st.cardTable[0].faceUp], [300, true]);
+  await act(p1.c, { type: 'card.move', id: drawn[0], to: { zone: 'discard' } });
+  assert.ok(S.viewForPlayer(st, 2).decks[0].discardTop.face);
+  assert.equal((await act(p2.c, { type: 'card.move', id: drawn[1], to: { zone: 'discard' } })).ok, false, 'nicht die Karte eines anderen');
+  // Karte weitergeben
+  await act(p1.c, { type: 'card.move', id: drawn[1], to: { zone: 'hand', holder: 2 } });
+  assert.equal(st.hands['2'].length, 1);
+  // Anzahl ändern: weniger Exemplare zuerst aus dem Stapel
+  const tpl = deck.cards[0];
+  await act(dm.c, { type: 'deck.cardUpdate', deckId, cardId: tpl.id, card: { count: 1 } });
+  const all = [...deck.pile, ...deck.discard, ...st.hands['1'], ...st.hands['2']].filter((c) => c.cardId === tpl.id);
+  assert.ok(all.length >= 1 && all.length <= 2);
+  // alles zurück und mischen
+  await act(dm.c, { type: 'deck.reset', id: deckId });
+  assert.equal(deck.pile.length, deck.cards.reduce((n, c) => n + c.count, 0));
+  assert.equal(st.hands['2'].length, 0);
+  // Stapel löschen räumt alles ab
+  await act(dm.c, { type: 'card.draw', deckId, to: { zone: 'table', sceneId: sc.id, x: 0, y: 0, faceUp: true } });
+  await act(dm.c, { type: 'deck.delete', id: deckId });
+  assert.equal(st.cardTable.length, 0);
+  p1.c.close(); p2.c.close(); dm.c.close();
+});
+
+test('Spezialwürfel: eigene Seiten, Summe nur bei Zahlen', async () => {
+  const dm = await joinDM();
+  const p = await joinPlayer(3);
+  const st = inst.getState();
+  assert.equal((await act(dm.c, { type: 'die.create', die: { name: 'Kaputt', sides: ['nur eine'] } })).ok, false);
+  const id = (await act(dm.c, { type: 'die.create', die: { name: 'Kampf', sides: ['Treffer', 'Ausweichen', 'Biss', '', 'Flucht'] } })).result.id;
+  assert.deepEqual(st.customDice.find((d) => d.id === id).sides, ['Treffer', 'Ausweichen', 'Biss', 'Flucht']);
+  const r = (await act(p.c, { type: 'dice.custom', dieId: id, count: 3 })).result.roll;
+  assert.equal(r.faces.length, 3);
+  assert.ok(r.faces.every((f) => ['Treffer', 'Ausweichen', 'Biss', 'Flucht'].includes(f)));
+  assert.equal(r.total, null);
+  assert.equal(r.expr, '3× Kampf');
+  const n = (await act(dm.c, { type: 'die.create', die: { name: 'Fudge', sides: ['-1', '0', '+1'] } })).result.id;
+  const r2 = (await act(dm.c, { type: 'dice.custom', dieId: n, count: 4 })).result.roll;
+  assert.equal(typeof r2.total, 'number');
+  assert.equal((await act(p.c, { type: 'die.delete', id })).ok, false);
+  await act(dm.c, { type: 'die.delete', id });
+  assert.equal(st.customDice.some((d) => d.id === id), false);
+  p.c.close(); dm.c.close();
+});
+
+test('Bausteine: Charakter, NPCs und Karte exportieren und in ein anderes Spiel übernehmen', async () => {
+  const AdmZip = require('adm-zip');
+  const dm = await joinDM();
+  const p = await joinPlayer(4);
+  const st = inst.getState();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const up = async (folder) => (await fetch(`${base}/api/assets?name=x&w=1&h=1&folder=${folder}`, { method: 'POST', headers: { 'content-type': 'image/png', 'x-session': dm.session }, body: png })).json();
+  // Charakter mit Porträt
+  const ch = st.characters.find((c) => c.seat === 4);
+  const portrait = await up('characters');
+  await act(dm.c, { type: 'character.update', id: ch.id, patch: { name: 'Borin', portraitAssetId: portrait.id } });
+  ch.privateNotes = 'geheim';
+  const r1 = await fetch(`${base}/api/part/character/${ch.id}?session=${p.res.session || p.res.claimToken}`);
+  assert.equal(r1.status, 200, 'Spieler darf seinen Charakter speichern');
+  const other = st.characters.find((c) => c.seat === 1);
+  assert.equal((await fetch(`${base}/api/part/character/${other.id}?session=${p.res.session || p.res.claimToken}`)).status, 403);
+  const charZip = Buffer.from(await r1.arrayBuffer());
+  const z = new AdmZip(charZip);
+  assert.equal(JSON.parse(z.readAsText('manifest.json')).type, 'character');
+  assert.doesNotMatch(z.readAsText('data.json'), /geheim/, 'Tagebuch bleibt im Spiel');
+  // NPCs
+  const a = (await act(dm.c, { type: 'npc.create', name: 'Wolf' })).result.id;
+  const b = (await act(dm.c, { type: 'npc.create', name: 'Bandit' })).result.id;
+  const npcZip = Buffer.from(await (await fetch(`${base}/api/part/npcs?ids=${a},${b}&session=${dm.session}`)).arrayBuffer());
+  // Karte
+  const sc = st.scenes.find((x) => x.id === st.activeSceneId);
+  const map = await up('maps');
+  await act(dm.c, { type: 'scene.update', id: sc.id, patch: { background: { assetId: map.id }, grid: { ...sc.grid, size: 55, color: '#112233' } } });
+  const mapRes = await fetch(`${base}/api/part/map/${sc.id}?session=${dm.session}`);
+  assert.equal(mapRes.status, 200);
+  const mapZip = Buffer.from(await mapRes.arrayBuffer());
+
+  const imp = (zip, q) => fetch(`${base}/api/part/import?${q}&session=${dm.session}`, { method: 'POST', headers: { 'content-type': 'application/zip' }, body: zip }).then(async (r) => ({ status: r.status, body: await r.json() }));
+  // falsche Art wird abgelehnt
+  assert.equal((await imp(npcZip, 'expect=map')).status, 400);
+  // Charakter auf Platz 2
+  const nA = st.assets.length;
+  const c2 = await imp(charZip, 'expect=character&seat=2');
+  assert.equal(c2.status, 200, JSON.stringify(c2.body));
+  const seat2 = st.characters.find((c) => c.seat === 2);
+  assert.equal(seat2.name, 'Borin');
+  assert.ok(seat2.portraitAssetId && seat2.portraitAssetId !== portrait.id, 'Bild mit neuer ID');
+  assert.equal(st.assets.length, nA + 1);
+  // NPCs kommen dazu, mit neuen IDs
+  const n2 = await imp(npcZip, 'expect=npcs');
+  assert.deepEqual(n2.body.names, ['Wolf', 'Bandit']);
+  assert.ok(!n2.body.ids.includes(a));
+  // Karte wird neue Szene mit Raster
+  const m2 = await imp(mapZip, 'expect=map');
+  const nsc = st.scenes.find((x) => x.id === m2.body.id);
+  assert.equal(nsc.grid.size, 55);
+  assert.equal(nsc.grid.color, '#112233');
+  assert.ok(nsc.background.assetId !== map.id);
+  // Ganzer Spielstand ist kein Baustein
+  const full = Buffer.from(await (await fetch(`${base}/api/export?session=${dm.session}`)).arrayBuffer());
+  assert.match((await imp(full, '')).body.error, /ganzer Spielstand/);
+  assert.equal((await fetch(`${base}/api/part/npcs?ids=${a}&session=${p.res.claimToken}`)).status, 403);
+  p.c.close(); dm.c.close();
+});

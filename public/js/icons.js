@@ -26,6 +26,10 @@ const P = {
   'eye-off': '<path d="M12 16.5c2.7 0 4.6 1.6 5.6 3-1 1.4-2.9 3-5.6 3s-4.6-1.6-5.6-3c1-1.4 2.9-3 5.6-3z" transform="translate(4 -1)"/><path d="M11.5 22.5l9-8"/>',
   // Licht: Laterne mit Strahlen
   light: '<path d="M9 7h6l1 9H8z" stroke-linejoin="round"/><path d="M10 7V5h4v2M7.5 19h9M12 10.5v3"/><path d="M4 9l-2-1M20 9l2-1M4 14H2M20 14h2" opacity="0.7"/>',
+  // Karten: zwei Karten, versetzt
+  cards: '<rect x="3.5" y="6" width="10" height="14" rx="1.6" transform="rotate(-12 8.5 13)"/><rect x="10" y="4" width="10" height="14" rx="1.6" fill="currentColor" fill-opacity="0.18"/><path d="M15 8.5l1.6 2.5-1.6 2.5-1.6-2.5z" fill="currentColor" stroke="none"/>',
+  // Spezialwürfel: Würfel mit Stern statt Augen
+  'custom-die': '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 7.5l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="currentColor" stroke="none"/>',
   // Linienmodus: gerade Linie zwischen zwei Punkten
   straight: '<path d="M5 19L19 5"/><circle cx="5" cy="19" r="2" fill="currentColor"/><circle cx="19" cy="5" r="2" fill="currentColor"/>',
   // Farbstich: Tropfen, halb gefüllt
@@ -60,6 +64,8 @@ const COMPOSED = {
   'light-brush': P.light,
   'light-eraser': P.light + ERASER_BADGE,
   straight: P.straight,
+  cards: P.cards,
+  'custom-die': P['custom-die'],
   tint: P.tint,
   'fire-brush': P.fire,
   'fire-eraser': P.fire + ERASER_BADGE,

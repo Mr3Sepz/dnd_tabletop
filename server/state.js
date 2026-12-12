@@ -8,6 +8,7 @@
  * Was ein Spieler nicht sehen darf, verlässt den Server gar nicht erst.
  */
 const crypto = require('crypto');
+const Cards = require('./cards');
 const CATALOG = require('../shared/conditions.json');
 const { rollDice } = require('./dice');
 
@@ -183,7 +184,31 @@ function createInitialState() {
     helpTexts: { terms: {}, conditions: {} },
     diceLog: [],
     dmNotes: '',
+    ...Cards.emptyCardState(), // Kartenstapel, Hände, Karten auf dem Tisch, Spezialwürfel
   };
+}
+
+/** Charakterbogen in Form bringen (Laden, Import). b = leerer Bogen des Platzes. */
+function normalizeCharacter(c, b) {
+  return {
+    ...b, ...c, slots: normalizeSlots(c.slots), deathSaves: { ...b.deathSaves, ...(c.deathSaves || {}) }, conditions: sanitizeConditions(c.conditions),
+    coins: { ...b.coins, ...(c.coins || {}) }, sheetPrefs: { ...b.sheetPrefs, ...(c.sheetPrefs || {}) },
+    abilities: { ...b.abilities, ...(c.abilities || {}) }, saveProf: { ...b.saveProf, ...(c.saveProf || {}) },
+    skills: { ...b.skills, ...(c.skills || {}) }, personal: { ...b.personal, ...(c.personal || {}) },
+    weapons: Array.isArray(c.weapons) ? c.weapons : [], spells: Array.isArray(c.spells) ? c.spells : [],
+    stats: Array.isArray(c.stats) ? c.stats : b.stats, counters: Array.isArray(c.counters) ? c.counters : [],
+  };
+}
+
+/** NPC in Form bringen (Laden, Import). */
+function normalizeNpc(n) {
+  const d = newNpc();
+  return { ...d, ...n, slots: normalizeSlots(n.slots), deathSaves: { ...d.deathSaves, ...(n.deathSaves || {}) }, conditions: sanitizeConditions(n.conditions),
+    sheetPrefs: { ...d.sheetPrefs, ...(n.sheetPrefs || {}) },
+    abilities: { ...d.abilities, ...(n.abilities || {}) }, saveProf: { ...d.saveProf, ...(n.saveProf || {}) },
+    skills: { ...d.skills, ...(n.skills || {}) }, personal: { ...d.personal, ...(n.personal || {}) },
+    weapons: Array.isArray(n.weapons) ? n.weapons : [], spells: Array.isArray(n.spells) ? n.spells : [],
+    stats: Array.isArray(n.stats) ? n.stats : d.stats, counters: Array.isArray(n.counters) ? n.counters : [] };
 }
 
 /** Bringt einen geladenen (evtl. älteren/unvollständigen) Zustand in Form. */
@@ -218,22 +243,9 @@ function normalizeState(raw) {
   s.seats = base.seats.map((b) => ({ ...b, ...((raw.seats || []).find((x) => x.seat === b.seat) || {}) }));
   s.characters = base.characters.map((b) => {
     const c = (raw.characters || []).find((x) => x.seat === b.seat);
-    return c ? {
-      ...b, ...c, slots: normalizeSlots(c.slots), deathSaves: { ...b.deathSaves, ...(c.deathSaves || {}) }, conditions: sanitizeConditions(c.conditions),
-      coins: { ...b.coins, ...(c.coins || {}) }, sheetPrefs: { ...b.sheetPrefs, ...(c.sheetPrefs || {}) },
-      abilities: { ...b.abilities, ...(c.abilities || {}) }, saveProf: { ...b.saveProf, ...(c.saveProf || {}) },
-      skills: { ...b.skills, ...(c.skills || {}) }, personal: { ...b.personal, ...(c.personal || {}) },
-      weapons: Array.isArray(c.weapons) ? c.weapons : [], spells: Array.isArray(c.spells) ? c.spells : [],
-    } : b;
+    return c ? normalizeCharacter(c, b) : b;
   });
-  s.npcs = (Array.isArray(raw.npcs) ? raw.npcs : []).map((n) => {
-    const d = newNpc();
-    return { ...d, ...n, slots: normalizeSlots(n.slots), deathSaves: { ...d.deathSaves, ...(n.deathSaves || {}) }, conditions: sanitizeConditions(n.conditions),
-      sheetPrefs: { ...d.sheetPrefs, ...(n.sheetPrefs || {}) },
-      abilities: { ...d.abilities, ...(n.abilities || {}) }, saveProf: { ...d.saveProf, ...(n.saveProf || {}) },
-      skills: { ...d.skills, ...(n.skills || {}) }, personal: { ...d.personal, ...(n.personal || {}) },
-      weapons: Array.isArray(n.weapons) ? n.weapons : [], spells: Array.isArray(n.spells) ? n.spells : [] };
-  });
+  s.npcs = (Array.isArray(raw.npcs) ? raw.npcs : []).map((n) => normalizeNpc(n));
   // Bildordner: ältere Bilder nach ihrer Verwendung einsortieren
   for (const a of s.assets) if (!a.purpose && !FOLDERS.includes(a.folder)) a.folder = guessFolder(s, a.id);
   for (const a of s.assets) if (a.cropAssetId && !s.assets.some((x) => x.id === a.cropAssetId)) { delete a.cropAssetId; delete a.crop; }
@@ -258,6 +270,7 @@ function normalizeState(raw) {
   s.helpTexts = { terms: { ...(ht.terms || {}) }, conditions: { ...(ht.conditions || {}) } };
   if (ht.en) s.helpTexts.en = { terms: { ...(ht.en.terms || {}) }, conditions: { ...(ht.en.conditions || {}) } };
   s.diceLog = Array.isArray(raw.diceLog) ? raw.diceLog.slice(-DICE_LOG) : [];
+  Object.assign(s, Cards.normalizeCards(raw));
   s.settings.seatCount = SEAT_COUNT;
   s.version = STATE_VERSION;
   return s;
@@ -358,6 +371,12 @@ function changeSeatCount(state, wanted) {
     state.characters = state.characters.filter((c) => c.seat <= n);
     removeFromInitiatives(state, (e) => e.kind === 'character' && removedChars.has(e.refId));
     for (const seat of Object.keys(state.seatScenes)) if (Number(seat) > n) delete state.seatScenes[seat];
+    // Handkarten wegfallender Plätze kommen auf die Ablage ihres Stapels
+    for (const [hld, list] of Object.entries(state.hands || {})) {
+      if (hld === 'dm' || Number(hld) <= n) continue;
+      for (const c of list) { const d = state.decks.find((x) => x.id === c.deckId); if (d) d.discard.push({ id: c.id, cardId: c.cardId }); }
+      delete state.hands[hld];
+    }
     for (const sc of state.scenes) for (const t of sc.tokens) {
       if (t.ownerSeat > n) t.ownerSeat = null;
       if (Array.isArray(t.visibleTo)) t.visibleTo = t.visibleTo.filter((x) => x <= n);
@@ -711,6 +730,15 @@ function applyAction(state, who, action) {
   const findToken = (scene, id) => scene && scene.tokens.find((t) => t.id === id);
   const findDrawing = (scene, id) => scene && scene.drawings.find((d) => d.id === id);
   const findEntity = (kind, id) => (kind === 'character' ? state.characters : state.npcs).find((x) => x.id === id);
+
+  // Karten, Stapel und Spezialwürfel (server/cards.js)
+  if (/^(deck|card|die)\./.test(action.type)) {
+    const r = Cards.applyCardAction(state, action, {
+      isDM, who, ActionError, newId, str, num, bool, color, clampInt,
+      seatCount: () => SEAT_COUNT, sceneIdForSeat, assetExists: (id) => state.assets.some((a) => a.id === id),
+    });
+    if (r !== undefined) return r;
+  }
 
   switch (action.type) {
     // ---------- Szenen ----------
@@ -1434,6 +1462,23 @@ function applyAction(state, who, action) {
       if (state.diceLog.length > DICE_LOG) state.diceLog.splice(0, state.diceLog.length - DICE_LOG);
       return { roll: entry };
     }
+    case 'dice.custom': {
+      // Spezialwürfel: Seiten mit eigener Beschriftung
+      const die = state.customDice.find((d) => d.id === action.dieId); must(die, 'Würfel nicht gefunden');
+      const count = clampInt(action.count ?? 1, 1, 20, 1);
+      const secret = isDM && bool(action.secret);
+      const r = Cards.rollCustom(die, count);
+      const seat = isDM ? null : who.seat;
+      const ch = seat ? state.characters.find((c) => c.seat === seat) : null;
+      const entry = {
+        id: newId('w_'), ts: Date.now(), seat, by: isDM ? 'DM' : (ch ? ch.name : `Platz ${seat}`),
+        expr: count > 1 ? `${count}× ${die.name}` : die.name, custom: true, faces: r.faces,
+        detail: r.faces.join(', '), total: r.total, secret, label: '',
+      };
+      state.diceLog.push(entry);
+      if (state.diceLog.length > DICE_LOG) state.diceLog.splice(0, state.diceLog.length - DICE_LOG);
+      return { roll: entry };
+    }
 
     // ---------- Notizen, Plätze, Einstellungen ----------
     case 'dm.notes': {
@@ -1499,6 +1544,8 @@ function viewForDM(state) {
     e.visibleSeats = state.seats.map((x) => x.seat).filter((seat) => entryVisibleToSeat(state, e, seat));
   });
   s.seatCount = SEAT_COUNT;
+  // Karten: Tischkarten mit Vorderseite, Hände aller Plätze (der DM sieht alles)
+  Object.assign(s, Cards.cardsView(state, 'dm', null, new Set()));
   return s;
 }
 
@@ -1593,6 +1640,7 @@ function viewForPlayer(state, seatNo) {
   };
   // Zugeschnittene Porträts gehören mit dazu
   for (const a of state.assets) if (usedAssets.has(a.id) && a.cropAssetId) usedAssets.add(a.cropAssetId);
+  Object.assign(out, Cards.cardsView(state, seatNo === SPECTATOR ? null : seatNo, scene.id, usedAssets));
   out.assets = state.assets.filter((a) => usedAssets.has(a.id));
   if (seatNo === SPECTATOR) { delete out.characters; out.characters = []; delete out.quests; out.diceLog = []; }
   return out;
@@ -1617,4 +1665,5 @@ module.exports = {
   MAX_SEATS, configureSeats, seatCount, createInitialState, normalizeState, applyAction, ActionError,
   configureLanguage, viewForDM, viewForPlayer, viewForSpectator, exportableState, SPECTATOR, CHAT_MAX, ABILITIES, SKILLS, roughCondition, newId,
   sceneIdForSeat, tokenVisibleToSeat, pointRevealed, PING_COLORS, DM_PING_COLOR,
+  normalizeCharacter, normalizeNpc, newCharacter, newNpc, newScene, syncTokens,
 };

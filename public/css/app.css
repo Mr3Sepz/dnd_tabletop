@@ -138,7 +138,7 @@ code { background: var(--tint); padding: 1px 4px; border-radius: 4px; word-break
   padding: 6px 10px; display: flex; gap: 10px; align-items: center; z-index: 6; box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
 
 /* ---------- Würfel ---------- */
-.dice-toggle { left: 200px; background: var(--accent); display: none; }
+.dice-toggle { left: 262px; background: var(--accent); display: none; }
 body.no-map .dice-toggle { display: inline-flex; }
 .dice-panel { position: fixed; left: 70px; bottom: 76px; z-index: 31; width: min(340px, calc(100vw - 28px)); max-height: 60vh; overflow-y: auto;
   background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.25); }
@@ -698,3 +698,56 @@ fieldset legend .ico { vertical-align: -3px; }
 .straight-toggle .hint { flex: 1; min-width: 140px; }
 .tint-swatch .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; border: 1px solid rgba(0, 0, 0, 0.25); }
 .light-mode { margin: 4px 0 0; }
+
+/* ---------- Karten und Stapel ---------- */
+.cards-fab { left: 200px; background: #6b4a8f; }
+.cards-fab.hidden { display: none; }
+.fab-badge { position: absolute; top: -2px; right: -2px; background: #2b2118; color: #fff; border-radius: 10px; font-size: 0.7rem; padding: 1px 6px; }
+.fab-badge.hidden { display: none; }
+.cards-panel { position: fixed; left: 14px; bottom: 76px; z-index: 31; width: min(460px, calc(100vw - 28px)); max-height: 70vh; overflow-y: auto;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.25); }
+.cards-panel.hidden { display: none; }
+.cards-head { display: flex; justify-content: space-between; align-items: center; }
+.cards-panel h4 { margin: 10px 0 6px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.card-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; }
+.card-row.small .card-tile { width: 56px; }
+.card-tile { flex: none; width: 76px; aspect-ratio: 5 / 7; border-radius: 7px; border: 1px solid #2b2118; overflow: hidden; display: flex; flex-direction: column;
+  background: #fbf6ea; color: #2b2118; box-shadow: 0 1px 3px rgba(0,0,0,0.25); position: relative; font-size: 0.62rem; line-height: 1.2; }
+.card-tile.clickable { cursor: pointer; }
+.card-tile.clickable:hover, .card-tile.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.card-tile .card-img { height: 48%; flex: none; overflow: hidden; }
+.card-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card-tile .card-name { padding: 3px 4px 1px; text-align: center; overflow-wrap: anywhere; }
+.card-tile .card-text { padding: 0 4px 3px; overflow: hidden; color: #4a3f33; }
+.card-tile.back { align-items: center; justify-content: center; color: #fff; }
+.card-tile.back .card-deck { padding: 4px; text-align: center; font-weight: 700; overflow-wrap: anywhere; }
+.card-tile.big { width: min(260px, 70vw); font-size: 0.95rem; border-radius: 12px; margin: 0 auto 8px; }
+.card-tile.big .card-text { white-space: pre-wrap; }
+.deck-row { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--soft-line); }
+.deck-row > .card-tile { width: 48px; }
+.deck-info { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.deck-discard .card-tile { width: 48px; }
+.card-dialog { max-width: 420px; text-align: center; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0; }
+.card-actions .give { display: inline-flex; gap: 4px; align-items: center; }
+.card-actions select { max-width: 140px; }
+.deck-box .deck-settings { align-items: flex-end; gap: 8px; }
+.deck-box .deck-settings .field { margin: 0; }
+.deck-box .deck-settings input[type=number] { width: 70px; }
+.deck-cards { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; }
+.deck-cards li { display: flex; align-items: center; gap: 8px; }
+.deck-cards .card-tile { width: 34px; font-size: 0.4rem; }
+.deck-cards .card-tile .card-name, .deck-cards .card-tile .card-text { display: none; }
+.deck-card-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.deck-card-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Spezialwürfel */
+.dice-custom-box:empty { display: none; }
+.dice-custom-box { margin: 8px 0; padding-top: 8px; border-top: 1px solid var(--soft-line); display: grid; gap: 4px; }
+.dice-custom-head { display: flex; align-items: center; gap: 4px; }
+.dice-custom-head .custom-count { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+.dice-custom-row { display: flex; align-items: center; gap: 6px; }
+.dice-custom-sides { flex: 1; min-width: 0; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dice-log .total.custom { font-size: 0.9rem; }
+.card-tile.back .card-deck { hyphens: auto; overflow-wrap: normal; word-break: normal; }
+.deck-row > .card-tile .card-deck, .deck-cards .card-tile .card-deck { font-size: 0.5rem; padding: 2px; }

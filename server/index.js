@@ -9,6 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const helpDoc = require('./helpdoc');
+const Parts = require('./parts');
 const { spawn } = require('child_process');
 const express = require('express');
 const { Server } = require('socket.io');
@@ -146,6 +147,42 @@ function createApp(overrides = {}) {
     res.set('Content-Type', 'application/zip');
     res.set('Content-Disposition', `attachment; filename="${name}"`);
     res.send(store.exportZip(state));
+  });
+
+  // ---------- Bausteine: Charakter, NPCs, Karte einzeln speichern und übernehmen ----------
+  const sendPart = (res, fn) => {
+    try {
+      const { file, zip } = fn();
+      res.set('Content-Type', 'application/zip');
+      res.set('Content-Disposition', `attachment; filename="${file}"`);
+      res.send(zip);
+    } catch (e) {
+      if (!(e instanceof Parts.PartError)) console.error('[baustein]', e);
+      res.status(400).json({ error: e.message });
+    }
+  };
+  // Charakter: der DM jeden, ein Spieler seinen eigenen
+  app.get('/api/part/character/:id', (req, res) => {
+    const s = sessions.get(req.get('x-session') || req.query.session);
+    const c = state.characters.find((x) => x.id === req.params.id);
+    if (!s || !(s.role === 'dm' || (s.role === 'player' && c && c.seat === s.seat))) return res.status(403).json({ error: 'Nur der eigene Charakter' });
+    sendPart(res, () => Parts.exportCharacter(state, store, req.params.id));
+  });
+  app.get('/api/part/npcs', requireDM, (req, res) => {
+    sendPart(res, () => Parts.exportNpcs(state, store, String(req.query.ids || '').split(',').filter(Boolean)));
+  });
+  app.get('/api/part/map/:sceneId', requireDM, (req, res) => {
+    sendPart(res, () => Parts.exportMap(state, store, req.params.sceneId));
+  });
+  app.post('/api/part/import', requireDM, express.raw({ type: () => true, limit: '200mb' }), (req, res) => {
+    try {
+      const r = Parts.importPart(state, store, req.body, { expect: req.query.expect || null, seat: req.query.seat });
+      changed();
+      res.json(r);
+    } catch (e) {
+      if (!(e instanceof Parts.PartError)) console.error('[baustein]', e);
+      res.status(400).json({ error: e.message });
+    }
   });
 
   // Infotexte (alle ⓘ) als Dokument: Word oder druckbare Seite, mit den Anpassungen des DM
@@ -347,7 +384,7 @@ function createApp(overrides = {}) {
         } else {
           changed();
         }
-        if (action.type === 'dice.roll') {
+        if (action.type === 'dice.roll' || action.type === 'dice.custom') {
           // Würfelergebnis kurz bei allen einblenden; verdeckte Würfe nur beim DM.
           if (result.roll.secret) io.to('dm').emit('dice', result.roll); else io.emit('dice', result.roll);
         }

@@ -799,7 +799,77 @@
   "Infotexte als Dokument": "Info texts as a document",
   "Alle Infopunkte (ⓘ) mit Überschrift und Text in einem Dokument, mit deinen Änderungen. Gut zum Ausdrucken, Nachlesen oder Überarbeiten.": "All info points (ⓘ) with heading and text in one document, including your changes. Good for printing, reading up or reworking.",
   "Word-Datei (.docx)": "Word file (.docx)",
-  "Zum Drucken / als PDF": "Print / as PDF"
+  "Zum Drucken / als PDF": "Print / as PDF",
+  "Deine Hand": "Your hand",
+  "Stapel": "Deck",
+  "Ziehen": "Draw",
+  "Verdeckt hinlegen": "Place face down",
+  "Zieht nur der DM": "Only the DM draws",
+  "Hände der Spieler": "Players’ hands",
+  "Karten der anderen": "Others’ cards",
+  "Noch keine Karten. Zieh eine von einem Stapel.": "No cards yet. Draw one from a deck.",
+  "Der DM hat noch keine Kartenstapel angelegt.": "The DM has not created any decks yet.",
+  "Auf der Karte: Karte antippen für Aktionen, doppelt tippen zum Umdrehen, ziehen zum Verschieben.": "On the map: tap a card for actions, double-tap to flip, drag to move.",
+  "Oberste Karte offen auf den Tisch": "Top card face up onto the table",
+  "Oberste Karte verdeckt auf den Tisch": "Top card face down onto the table",
+  "Oberste Karte der Ablage": "Top card of the discard pile",
+  "Offen auf den Tisch": "Face up onto the table",
+  "Verdeckt auf den Tisch": "Face down onto the table",
+  "Ablegen": "Discard",
+  "Abgelegt": "Discarded",
+  "Verdecken": "Turn face down",
+  "Auf meine Hand": "Into my hand",
+  "Geben": "Give",
+  "An wen?": "To whom?",
+  "Oben auf den Stapel": "On top of the deck",
+  "Unter den Stapel": "Under the deck",
+  "Eigene Kartenstapel, z. B. Beute, Ereignisse, Zauberkarten oder das Deck of Many Things. Karten ziehen, auf die Hand nehmen und auf den Tisch legen geht über den Knopf „Karten“ unten links.": "Your own decks, e.g. loot, events, spell cards or the Deck of Many Things. Draw cards, take them into a hand and play them onto the table with the “Cards” button at the bottom left.",
+  "+ Neuer Stapel": "+ New deck",
+  "Neuer Stapel": "New deck",
+  "Rückseite": "Back",
+  "Bild der Rückseite": "Back image",
+  "– kein Bild –": "– no image –",
+  "Kartengröße (Felder)": "Card size (squares)",
+  "Spieler dürfen ziehen": "Players may draw",
+  "+ Karte": "+ Card",
+  "+ Karten aus Bildern": "+ Cards from images",
+  "Mischen": "Shuffle",
+  "Ablage einmischen": "Shuffle in discards",
+  "Alle zurück und mischen": "Return all and shuffle",
+  "Neue Karte": "New card",
+  "Karte bearbeiten": "Edit card",
+  "Text (optional)": "Text (optional)",
+  "Wie oft im Stapel?": "How many in the deck?",
+  "Bild (aus „Bilder“)": "Image (from “Images”)",
+  "Alle Karten zurück?": "Return all cards?",
+  "Alle Karten dieses Stapels kommen von Händen, Tisch und Ablage zurück und werden gemischt.": "All cards of this deck return from hands, table and discard pile and are shuffled.",
+  "Zurück und mischen": "Return and shuffle",
+  "Alle Exemplare verschwinden auch von Händen und vom Tisch.": "All copies also disappear from hands and the table.",
+  "Alle seine Karten verschwinden, auch von Händen und vom Tisch.": "All its cards disappear, also from hands and the table.",
+  "Bearbeiten": "Edit",
+  "Anzahl im Stapel": "Number in the deck",
+  "Spezialwürfel": "Special dice",
+  "+ Spezialwürfel": "+ Special die",
+  "Neuer Spezialwürfel": "New special die",
+  "Spezialwürfel bearbeiten": "Edit special die",
+  "Seiten": "Sides",
+  "Wie viele auf einmal": "How many at once",
+  "Weniger": "Fewer",
+  "Mehr": "More",
+  "Eine Seite pro Zeile, z. B. „Treffer“, „Ausweichen“, „Biss“. Gleiche Zeilen mehrmals = häufiger. Sind alle Seiten Zahlen, wird zusammengezählt.": "One side per line, e.g. “Hit”, “Dodge”, “Bite”. Repeat a line to make it more likely. If all sides are numbers, they are added up.",
+  "Laden …": "Load …",
+  "Karte laden …": "Load map …",
+  "Karte speichern": "Save map",
+  "Charakter als Datei speichern": "Save character as a file",
+  "Charakter als Datei speichern, z. B. für die nächste Kampagne": "Save character as a file, e.g. for the next campaign",
+  "NPC als Datei speichern, z. B. für ein anderes Abenteuer": "Save NPC as a file, e.g. for another adventure",
+  "Gespeicherten Charakter auf diesen Platz laden": "Load a saved character into this seat",
+  "Ausgewählte als eine Datei speichern": "Save the selection as one file",
+  "Gespeicherte NPCs aus einer Datei laden": "Load saved NPCs from a file",
+  "Gespeicherte Gegner aus einer Datei laden": "Load saved enemies from a file",
+  "Gespeicherte Karte (Bild mit Raster) als neue Szene laden": "Load a saved map (image with grid) as a new scene",
+  "Kartenbild mit Raster und Größe als Datei speichern, z. B. für ein anderes Abenteuer": "Save the map image with grid and size as a file, e.g. for another adventure",
+  "Datei wählen …": "Choose file …"
  },
  "patterns": [
   [
@@ -1273,6 +1343,74 @@
   [
    "Tempo (\\d+)",
    "Speed $1"
+  ],
+  [
+   "Deine Hand \\((\\d+)\\)",
+   "Your hand ($1)"
+  ],
+  [
+   "Stapel (\\d+) · Ablage (\\d+)",
+   "Deck $1 · Discard $2"
+  ],
+  [
+   "Gezogen von „(.+)“",
+   "Drawn from “$1”"
+  ],
+  [
+   "An (.+) gegeben",
+   "Given to $1"
+  ],
+  [
+   "Hand von (.+)",
+   "Hand of $1"
+  ],
+  [
+   "(\\d+) Karte\\(n\\) · im Stapel (\\d+) · Ablage (\\d+) · unterwegs (\\d+)",
+   "$1 card(s) · in deck $2 · discard $3 · out $4"
+  ],
+  [
+   "(\\d+) Karte\\(n\\) aus Bildern angelegt",
+   "$1 card(s) created from images"
+  ],
+  [
+   "„(.+)“ entfernen\\?",
+   "Remove “$1”?"
+  ],
+  [
+   "Stapel „(.+)“ löschen\\?",
+   "Delete deck “$1”?"
+  ],
+  [
+   "Charakter auf Platz (\\d+) laden\\?",
+   "Load character into seat $1?"
+  ],
+  [
+   "„(.+)“ sitzt jetzt auf Platz (\\d+)",
+   "“$1” now sits in seat $2"
+  ],
+  [
+   "Karte „(.+)“ als neue Szene geladen",
+   "Map “$1” loaded as a new scene"
+  ],
+  [
+   "(\\d+) NPCs geladen",
+   "$1 NPCs loaded"
+  ],
+  [
+   "„(.+)“ geladen",
+   "“$1” loaded"
+  ],
+  [
+   "Auf dem Tisch, offen(.*)",
+   "On the table, face up$1"
+  ],
+  [
+   "Auf dem Tisch, verdeckt(.*)",
+   "On the table, face down$1"
+  ],
+  [
+   "Der geladene Charakter ersetzt „(.+)“ auf Platz (\\d+)\\. Das Tagebuch des Spielers bleibt\\.",
+   "The loaded character replaces “$1” in seat $2. The player’s diary stays."
   ]
  ]
 }

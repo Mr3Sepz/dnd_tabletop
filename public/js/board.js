@@ -194,6 +194,13 @@ export class Board {
     this.stage.position({ x: (sw - w * s) / 2, y: (sh - h * s) / 2 });
   }
 
+  /** Mitte des sichtbaren Kartenausschnitts in Kartenkoordinaten (z. B. für neu ausgelegte Karten). */
+  viewCenter() {
+    const t = this.stage.getAbsoluteTransform().copy().invert();
+    const p = t.point({ x: this.stage.width() / 2, y: this.stage.height() / 2 });
+    return { x: Math.round(p.x), y: Math.round(p.y) };
+  }
+
   /** Einrasten (X4): ungerade Größen in die Feldmitte, gerade auf Kreuzungen. */
   snap(pos, size = 1) {
     const g = this.scene && this.scene.grid;
@@ -804,6 +811,11 @@ export class Board {
     this.tokenNodes.clear();
     if (!this.scene) { layer.draw(); return; }
     const gridSize = this.scene.grid.size || 70;
+    // Karten auf dem Tisch liegen unter den Figuren
+    for (const c of (this.state && this.state.table) || []) {
+      if (c.sceneId !== this.scene.id) continue;
+      layer.add(this.#cardNode(c, gridSize));
+    }
     for (const t of this.scene.tokens) {
       const node = this.#tokenNode(t, gridSize);
       layer.add(node);
@@ -926,6 +938,71 @@ export class Board {
     });
     this.#longPress(group, () => this.opts.onTokenContext?.(t, ...this.lastTouch));
     return group;
+  }
+
+  /**
+   * Karte auf dem Tisch: Vorderseite (Bild, Name, Text) oder Rückseite (Farbe/Bild des Stapels).
+   * Wer die Vorderseite einer verdeckten Karte sieht (DM, Besitzer), erkennt das am gestrichelten Rand.
+   */
+  #cardNode(c, gridSize) {
+    const w = Math.max(30, (c.back.size || 1.5) * gridSize);
+    const hgt = w * 1.4;
+    const canDrag = this.opts.canDragCard ? this.opts.canDragCard(c) : false;
+    const g = new Konva.Group({ x: c.x, y: c.y, draggable: canDrag && this.tool === 'select', offsetX: w / 2, offsetY: hgt / 2 });
+    g.cardId = c.id;
+    const showFace = !!c.face;
+    const hiddenForOthers = showFace && !c.faceUp;
+    const rr = w * 0.07;
+    g.add(new Konva.Rect({ width: w, height: hgt, cornerRadius: rr, fill: showFace ? '#fbf6ea' : c.back.color || '#7a2e22',
+      stroke: hiddenForOthers ? '#2d7ff9' : '#2b2118', strokeWidth: hiddenForOthers ? 2.5 : 1.5, dash: hiddenForOthers ? [6, 4] : undefined,
+      shadowColor: '#000', shadowBlur: 6, shadowOpacity: 0.35, shadowOffset: { x: 1, y: 2 } }));
+    const pad = w * 0.07;
+    const imgBox = (assetId, x, y, bw, bh) => {
+      const url = assetId && assetUrl(this.state, assetId);
+      const img = url ? loadImage(url, () => this.redraw()) : null;
+      if (!img) return false;
+      const clip = new Konva.Group({ x, y, clipFunc: (ctx) => { ctx.rect(0, 0, bw, bh); } });
+      const sc = Math.max(bw / img.width, bh / img.height);
+      clip.add(new Konva.Image({ image: img, width: img.width * sc, height: img.height * sc, x: (bw - img.width * sc) / 2, y: (bh - img.height * sc) / 2 }));
+      g.add(clip);
+      return true;
+    };
+    if (showFace) {
+      const f = c.face;
+      const hasImg = f.assetId && imgBox(f.assetId, pad, pad, w - 2 * pad, hgt * 0.5);
+      const ty = hasImg ? pad + hgt * 0.5 + pad * 0.6 : pad * 1.5;
+      g.add(new Konva.Text({ x: pad, y: ty, width: w - 2 * pad, text: f.name || '', fontSize: Math.max(8, w * 0.12), fontStyle: 'bold', fill: '#2b2118', align: 'center', wrap: 'word', ellipsis: true, height: w * 0.32 }));
+      if (f.text) g.add(new Konva.Text({ x: pad, y: ty + w * 0.3, width: w - 2 * pad, height: hgt - ty - w * 0.3 - pad, text: f.text, fontSize: Math.max(6, w * 0.085), fill: '#3a3027', wrap: 'word', ellipsis: true }));
+      if (hiddenForOthers) {
+        const tag = new Konva.Label({ x: w - 4, y: 4 });
+        tag.add(new Konva.Tag({ fill: '#2d7ff9', cornerRadius: 3, pointerDirection: undefined }), new Konva.Text({ text: LANG === 'en' ? 'face down' : 'verdeckt', fontSize: Math.max(8, w * 0.08), padding: 2, fill: '#fff' }));
+        tag.offsetX(tag.width());
+        g.add(tag);
+      }
+    } else {
+      const hasImg = c.back.assetId && imgBox(c.back.assetId, 0, 0, w, hgt);
+      if (!hasImg) {
+        g.add(new Konva.Rect({ x: pad, y: pad, width: w - 2 * pad, height: hgt - 2 * pad, cornerRadius: rr * 0.6, stroke: 'rgba(255,255,255,0.55)', strokeWidth: 1.5 }));
+        g.add(new Konva.Text({ x: pad, y: hgt / 2 - w * 0.1, width: w - 2 * pad, text: c.back.deckName || '', fontSize: Math.max(8, w * 0.11), fontStyle: 'bold', fill: '#fff', align: 'center', wrap: 'word' }));
+      }
+    }
+    g.on('dragstart', (e) => { e.cancelBubble = true; this.dragging = c.id; g.moveToTop(); });
+    g.on('dragmove', (e) => { e.cancelBubble = true; });
+    g.on('dragend', (e) => {
+      e.cancelBubble = true;
+      this.dragging = null;
+      c.x = Math.round(g.x()); c.y = Math.round(g.y());
+      this.opts.onCardMove?.(c, c.x, c.y);
+      if (this.pendingData) { const d = this.pendingData; this.pendingData = null; this.setData(...d); }
+    });
+    g.on('click tap', (e) => {
+      e.cancelBubble = true;
+      if (e.evt.button === 2) return;
+      this.opts.onCardClick?.(c, e.evt);
+    });
+    g.on('dblclick dbltap', (e) => { e.cancelBubble = true; this.opts.onCardFlip?.(c); });
+    g.on('contextmenu', (e) => { e.evt.preventDefault(); e.cancelBubble = true; this.opts.onCardClick?.(c, e.evt); });
+    return g;
   }
 
   #longPress(node, fn) {

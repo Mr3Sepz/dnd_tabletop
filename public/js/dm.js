@@ -16,6 +16,7 @@ import { ChatPanel } from './chat.js';
 import { WorldMap } from './worldmap.js';
 import { setHelpContext, setHelpOverrides } from './help.js';
 import { LANG } from './i18n.js';
+import { CardsUI, deckManager } from './cards.js';
 
 let conn;
 let state = null;        // DM-Sicht vom Server
@@ -26,7 +27,7 @@ let previewView = null;  // echte Spielersicht vom Server
 let tab = 'players';
 // Reiter „Inhalte“ mit Unterreitern: Szenen · Figuren · Bilder · Zeichnen und Malen
 let contentSub = 'scenes';
-const CONTENT_SUBS = [['scenes', 'Szenen'], ['tokens', 'Figuren'], ['images', 'Bilder'], ['paint', 'Zeichnen und Malen']];
+const CONTENT_SUBS = [['scenes', 'Szenen'], ['tokens', 'Figuren'], ['images', 'Bilder'], ['paint', 'Zeichnen und Malen'], ['cards', 'Karten']];
 function showContent(sub) { tab = 'content'; contentSub = sub; }
 let placing = null;      // nächste Figur (F1: von Hand setzen)
 let selected = { players: null, npcs: null, inventory: null }; // geöffneter Bogen / Inventar
@@ -113,7 +114,7 @@ function open(payload) {
       else { $('#login').classList.remove('hidden'); $('#loginForm').replaceChildren(h('h1', {}, 'Kein Zugriff'), h('p', {}, err)); }
     },
     onConnection: (ok) => { $('#conn').classList.toggle('on', ok); },
-    onState: (s) => { detectDowned(s); state = s; setHelpOverrides(s.helpTexts); dice.setLog(s.diceLog || []); world.update(s); render(); },
+    onState: (s) => { detectDowned(s); state = s; setHelpOverrides(s.helpTexts); dice.setLog(s.diceLog || []); dice.setCustom(s.customDice); world.update(s); cards.update(s); render(); },
     onChat: (m) => chat.receive(m),
     onChatHistory: (list) => chat.setHistory(list),
     onInfo: (i) => { info = i; if (i.pendingSave) askRestore(i.pendingSave); if (tab === 'game') renderPanel(true); },
@@ -134,6 +135,10 @@ function open(payload) {
 }
 
 const dice = new DicePanel({ isDM: true, act: (a) => conn.act(a) });
+// Karten und Stapel: eigene Hand, ziehen, auf den Tisch legen
+const cards = new CardsUI({
+  isDM: true, act: (a) => act(a), mySeat: () => null, sceneId: () => editScene().id, viewCenter: () => board.viewCenter(),
+});
 setHelpContext({ isDM: true, act: (a) => conn.act(a) });
 const seatName = (n) => {
   const c = state && state.characters.find((x) => x.seat === n);
@@ -226,6 +231,10 @@ const board = new Board($('#board'), {
   onPing: (p) => conn.ping(boardSceneId(), p.x, p.y),
   onToolDone: () => renderToolbar(),
   onSelectionChange: (ids) => { selection = ids; renderSelbar(); if (tab === 'content' && contentSub === 'tokens') renderPanel(); },
+  canDragCard: () => !previewSeat,
+  onCardMove: (c, x, y) => cards.tableMove(c, x, y),
+  onCardClick: (c) => { if (!previewSeat) cards.tableClick(c); },
+  onCardFlip: (c) => { if (!previewSeat) cards.tableFlip(c); },
 });
 
 // Bilder aus der Sammlung auf die Karte ziehen (F1, F11)
@@ -771,7 +780,7 @@ function renderPanel(force = false) {
 // ================================================================ Tab: Inhalte (Unterreiter)
 
 function tabContent() {
-  const fn = { scenes: tabScenes, tokens: tabTokens, images: tabImages, paint: tabPaint }[contentSub] || tabScenes;
+  const fn = { scenes: tabScenes, tokens: tabTokens, images: tabImages, paint: tabPaint, cards: tabCards }[contentSub] || tabScenes;
   return [
     h('div.subtabs.content-subtabs', { role: 'tablist' },
       ...CONTENT_SUBS.map(([id, label]) => h(`button.subtab${contentSub === id ? '.active' : ''}`, {
@@ -780,6 +789,15 @@ function tabContent() {
       }, label))),
     ...fn(),
   ];
+}
+
+// ================================================================ Unterreiter: Karten
+
+function tabCards() {
+  return deckManager(state, {
+    act: (a) => act(a),
+    pickImage: () => pickAndUploadImages(conn.session, { multiple: true, folder: 'misc' }),
+  });
 }
 
 // ================================================================ Unterreiter: Zeichnen und Malen
@@ -856,7 +874,8 @@ function tabScenes() {
     h('div.section-head', {}, h('h3', {}, 'Szenen'), h('button.small.primary', { onclick: async () => {
       const r = await dialog({ title: 'Neue Szene', fields: [{ name: 'name', label: 'Name', value: '' }], okText: 'Anlegen' });
       if (r) { const res = await act({ type: 'scene.create', name: r.name }); if (res) { editSceneId = res.id; render(); } }
-    } }, '+ Neue Szene')),
+    } }, '+ Neue Szene'),
+      h('button.small', { title: 'Gespeicherte Karte (Bild mit Raster) als neue Szene laden', onclick: () => importMap() }, 'Karte laden …')),
     list,
     h('p.hint', {}, 'Jede Szene hat ihre eigene Porträtleiste. Eine neue Szene startet leer: ohne Karte, ohne Figuren, mit leerer Leiste. Beim Wechsel mit „Live schalten“ bleibt die Leiste der alten Szene dort erhalten.'),
     h('h3', {}, `Einstellungen: ${sc.name}`),
@@ -870,7 +889,8 @@ function tabScenes() {
         } }, 'Bild hochladen'),
         galleryAssets('maps').length ? h('select', { onchange: (e) => { if (e.target.value) { update({ background: { assetId: e.target.value } }); board.fittedSceneId = null; } } },
           h('option', { value: '' }, 'aus „Karten“ …'), ...galleryAssets('maps').map((a) => h('option', { value: a.id }, a.name))) : null,
-        bgAsset ? h('button.small', { onclick: () => update({ background: null }) }, 'Entfernen') : null)),
+        bgAsset ? h('button.small', { onclick: () => update({ background: null }) }, 'Entfernen') : null,
+        bgAsset ? h('button.small', { title: 'Kartenbild mit Raster und Größe als Datei speichern, z. B. für ein anderes Abenteuer', onclick: () => downloadPart(`/api/part/map/${sc.id}`) }, 'Karte speichern') : null)),
     h('div.field', {}, h('span', {}, `Karte drehen${sc.rotation ? ` (gedreht um ${sc.rotation}°)` : ''}`),
       h('div.row', {},
         h('button.small', { title: 'Szene um 90° gegen den Uhrzeigersinn drehen (Figuren, Zeichnungen und Nebel drehen mit)', onclick: async () => { await act({ type: 'scene.rotate', id: sc.id, dir: -1 }); board.fittedSceneId = null; } }, '⟲ 90°'),
@@ -1248,6 +1268,7 @@ function tabNpcs() {
       for (const id of selIds) await act({ type: 'npc.update', id, patch: { category: enemy ? 'npc' : 'enemy' } });
       npcSel.clear(); renderPanel(true);
     } }, enemy ? '→ zu NPCs' : '→ zu Gegnern'),
+    h('button.small', { title: 'Ausgewählte als eine Datei speichern', onclick: () => downloadPart(`/api/part/npcs?ids=${selIds.join(',')}`) }, 'Speichern'),
     h('button.small.danger', { onclick: () => deleteNpcs(selIds) }, '🗑 Löschen'),
     h('button.small', { onclick: () => { npcSel.clear(); renderPanel(true); } }, 'Auswahl aufheben')) : null;
   const count = (cat) => state.npcs.filter((x) => catOf(x) === cat).length;
@@ -1261,6 +1282,7 @@ function tabNpcs() {
     h('div.section-head', {}, h('h3', {}, enemy ? 'Gegner' : 'NPCs'),
       h('div.row', {},
         h('button.small', { onclick: () => groupDialog() }, 'Gruppe für Leiste'),
+        h('button.small', { title: enemy ? 'Gespeicherte Gegner aus einer Datei laden' : 'Gespeicherte NPCs aus einer Datei laden', onclick: () => importNpcs() }, 'Laden …'),
         h('button.small.primary', { onclick: async () => {
           const r = await dialog({ title: enemy ? 'Neuer Gegner' : 'Neuer NPC', fields: [{ name: 'name', label: 'Name', value: '' }], okText: 'Anlegen' });
           if (r) { const res = await act({ type: 'npc.create', name: r.name, category: npcCat }); if (res) openSheet('npcs', res.id); }
@@ -1358,6 +1380,9 @@ function sheetActions(kind, id) {
     inIni ? null : { label: 'In Leiste', title: 'In die Porträtleiste / Initiative aufnehmen', onClick: () => act({ type: 'initiative.add', kind: isNpc ? 'npc' : 'character', refId: id }) },
     { label: '± HP', title: 'Schaden oder Heilung', onClick: () => hpDialog([{ kind: isNpc ? 'npc' : 'character', id }], fresh().name) },
     src.portraitAssetId ? { label: '✂️ Bildausschnitt', title: 'Bild im runden Rahmen verschieben und zoomen', onClick: () => cropPortrait(fresh().portraitAssetId) } : null,
+    { label: 'Speichern', title: isNpc ? 'NPC als Datei speichern, z. B. für ein anderes Abenteuer' : 'Charakter als Datei speichern, z. B. für die nächste Kampagne',
+      onClick: () => downloadPart(isNpc ? `/api/part/npcs?ids=${id}` : `/api/part/character/${id}`) },
+    isNpc ? null : { label: 'Laden …', title: 'Gespeicherten Charakter auf diesen Platz laden', onClick: () => importCharacter(fresh()) },
   ];
   if (isNpc) {
     acts.push({ label: 'Kopieren', onClick: async () => {
@@ -1509,6 +1534,51 @@ function tabGame() {
     } }, 'Server beenden'),
   );
   return out;
+}
+
+// ---------- Bausteine: Charakter, NPCs, Karte einzeln speichern und übernehmen ----------
+
+/** Datei herunterladen (Server liefert die ZIP mit passendem Namen). */
+async function downloadPart(url) {
+  const res = await fetch(url, { headers: { 'x-session': conn.session } });
+  if (!res.ok) { const b = await res.json().catch(() => ({})); toast(b.error || 'Speichern fehlgeschlagen', 'error'); return; }
+  const name = (/filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '') || [])[1] || 'baustein.zip';
+  const link = h('a', { href: URL.createObjectURL(await res.blob()), download: name });
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+}
+
+/** Bausteindatei wählen und übernehmen. expect: 'character' | 'npcs' | 'map'. */
+async function importPart(expect, query = '') {
+  const file = await new Promise((resolve) => {
+    const input = h('input', { type: 'file', accept: '.zip,application/zip' });
+    input.onchange = () => resolve(input.files[0]);
+    input.click();
+  });
+  if (!file) return null;
+  const res = await fetch(`/api/part/import?expect=${expect}${query}`, { method: 'POST', headers: { 'content-type': 'application/zip', 'x-session': conn.session }, body: file });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) { toast(body.error || 'Laden fehlgeschlagen', 'error'); return null; }
+  return body;
+}
+
+async function importCharacter(c) {
+  if (!(await dialog({ title: `Charakter auf Platz ${c.seat} laden?`, body: `Der geladene Charakter ersetzt „${c.name}“ auf Platz ${c.seat}. Das Tagebuch des Spielers bleibt.`, okText: 'Datei wählen …' }))) return;
+  const r = await importPart('character', `&seat=${c.seat}`);
+  if (r) { sheets.delete(c.id); toast(`„${r.name}“ sitzt jetzt auf Platz ${c.seat}`); }
+}
+
+async function importNpcs() {
+  const r = await importPart('npcs');
+  if (!r) return;
+  // Geladene NPCs landen im aktuellen Unterreiter
+  for (const id of r.ids) await act({ type: 'npc.update', id, patch: { category: npcCat } });
+  toast(r.names.length === 1 ? `„${r.names[0]}“ geladen` : `${r.names.length} NPCs geladen`);
+}
+
+async function importMap() {
+  const r = await importPart('map');
+  if (r) { editSceneId = r.id; board.fittedSceneId = null; toast(`Karte „${r.name}“ als neue Szene geladen`); render(); }
 }
 
 async function importSave() {

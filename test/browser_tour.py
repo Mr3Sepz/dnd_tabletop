@@ -1056,6 +1056,115 @@ try:
         assert dm.evaluate("window.dnd.board.state.initiative.entries.length") == n_before
         dm.evaluate("window.dnd.act({ type: 'scene.delete', id: window.dnd.board.state.scenes.find(s => s.name === 'Taverne').id })"); time.sleep(0.4)
 
+        step('Karten: Stapel anlegen, ziehen, verdeckt und offen auf den Tisch')
+        dm.evaluate("window.scrollTo(0, 0)")
+        assert dm.locator('.cards-fab').is_hidden(), 'ohne Stapel kein Kartenknopf'
+        sub(dm, 'cards')
+        dm.get_by_role('button', name='+ Neuer Stapel').click(); dm.fill('.dialog input[name=name]', 'Ereignisse'); dialog_ok(dm); time.sleep(0.4)
+        box = dm.locator('.deck-box').first
+        box.get_by_role('button', name='+ Karte', exact=True).click()
+        dm.fill('.dialog input[name=name]', 'Nebelbank'); dm.fill('.dialog textarea[name=text]', 'Bis zum Ende der Runde sieht niemand weiter als 1 Feld.'); dm.fill('.dialog input[name=count]', '2'); dialog_ok(dm); time.sleep(0.3)
+        with dm.expect_file_chooser() as fc:
+            box.get_by_role('button', name='+ Karten aus Bildern').click()
+        fc.value.set_files([art('wolf.png'), art('wagen.png')]); time.sleep(1.5)
+        assert dm.evaluate("window.dnd.board.state.decks[0].cards.length") == 3
+        assert dm.evaluate("window.dnd.board.state.decks[0].pileCount") == 4
+        box.locator('label.check', has_text='Spieler dürfen ziehen').locator('input').check(); time.sleep(0.4)
+        box.locator('input[type=color]').evaluate("(el) => { el.value = '#2b3f6b'; el.dispatchEvent(new Event('change')); }"); time.sleep(0.3)
+        panel_shot(dm, '77-karten-stapel.png', 760)
+        # Tom zieht zwei Karten und legt eine verdeckt aus
+        tom.locator('.cards-fab').click(); time.sleep(0.3)
+        tom.locator('.cards-panel button[data-draw]').click(); time.sleep(0.4)
+        tom.locator('.cards-panel button[data-draw]').click(); time.sleep(0.5)
+        assert tom.locator('.cards-hand .card-tile').count() == 2
+        assert mia.evaluate("window.dnd.board.state.handCounts['2']") == 2
+        assert mia.evaluate("window.dnd.board.state.hands['2']") is None, 'fremde Hand bleibt verborgen'
+        shot(tom, '78-karten-hand.png')
+        tom.locator('.cards-hand .card-tile').first.click(); time.sleep(0.3)
+        tom.get_by_role('button', name='Verdeckt auf den Tisch').click(); time.sleep(0.6)
+        assert tom.evaluate("window.dnd.board.state.table.length") == 1
+        assert tom.evaluate("window.dnd.board.state.table[0].face") is not None, 'eigene verdeckte Karte sichtbar'
+        assert mia.evaluate("window.dnd.board.state.table[0].face") is None, 'andere sehen die Rückseite'
+        assert dm.evaluate("window.dnd.board.state.table[0].face") is not None
+        # Doppelklick dreht um
+        cx, cy = tom.evaluate("[window.dnd.board.state.table[0].x, window.dnd.board.state.table[0].y]")
+        tx, ty = world(tom, cx, cy)
+        tom.locator('.cards-fab').click(); time.sleep(0.2)
+        tom.mouse.dblclick(tx, ty); time.sleep(0.6)
+        assert mia.evaluate("window.dnd.board.state.table[0].faceUp") is True
+        assert mia.evaluate("window.dnd.board.state.table[0].face.name") == tom.evaluate("window.dnd.board.state.table[0].face.name")
+        # DM deckt eine Karte direkt auf und legt eine verdeckt hin
+        dm.locator('.cards-fab').click(); time.sleep(0.3)
+        dm.locator('.cards-panel button', has_text='Aufdecken').click(); time.sleep(0.5)
+        dm.locator('.cards-panel button', has_text='Verdeckt hinlegen').click(); time.sleep(0.5)
+        assert dm.evaluate("window.dnd.board.state.table.length") == 3
+        assert dm.locator('.cards-others .card-tile').count() == 1, 'DM sieht Toms restliche Handkarte'
+        dm.locator('.cards-fab').click(); time.sleep(0.3)
+        shot(dm, '79-karten-tisch.png')
+        assert dm.locator('.cards-fab').is_visible()
+        # Karte antippen öffnet die Aktionen
+        cx, cy = dm.evaluate("[window.dnd.board.state.table[1].x, window.dnd.board.state.table[1].y]")
+        dx, dy = world(dm, cx, cy)
+        dm.mouse.click(dx, dy); time.sleep(0.6)
+        assert dm.locator('.card-dialog').count() == 1
+        dm.locator('.card-dialog').screenshot(path=os.path.join(OUT, '80-karte-aktionen.png'))
+        dm.locator('.card-dialog button', has_text='Ablegen').click(); time.sleep(0.4)
+        assert dm.evaluate("window.dnd.board.state.decks[0].discardCount") == 1
+
+        step('Spezialwürfel mit eigenen Seiten')
+        dm.locator('#toolbar .dice-tool').click(); time.sleep(0.3)
+        dm.locator('.dice-panel button', has_text='+ Spezialwürfel').click()
+        dm.fill('.dialog input[name=name]', 'Kampfwürfel'); dm.fill('.dialog textarea[name=sides]', 'Treffer\nTreffer\nAusweichen\nBiss\nFlucht\nPatzer'); dialog_ok(dm); time.sleep(0.5)
+        tom.locator('#toolbar .dice-tool').click(); time.sleep(0.3)
+        assert tom.locator('.dice-panel button.dice-custom').count() == 1
+        tom.locator('.dice-panel .dice-custom-head button[title=Mehr]').click()
+        tom.locator('.dice-panel button.dice-custom').click(); time.sleep(0.6)
+        last = tom.evaluate("window.dnd.board.state.diceLog.at(-1)")
+        assert last['custom'] and len(last['faces']) == 2 and all(f in ['Treffer', 'Ausweichen', 'Biss', 'Flucht', 'Patzer'] for f in last['faces']), last
+        tom.locator('.dice-panel').screenshot(path=os.path.join(OUT, '81-spezialwuerfel.png'))
+        # Nirgends steht ein verirrtes „null“ (replaceChildren macht aus null den Text „null“)
+        for pg in (dm, tom, mia):
+            stray = pg.evaluate("[...document.querySelectorAll('body *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === 'null')).map((el) => el.className || el.tagName)")
+            assert not stray, stray
+        tom.locator('#toolbar .dice-tool').click(); dm.locator('#toolbar .dice-tool').click(); time.sleep(0.2)
+
+        step('Bausteine: Charakter, NPCs und Karte einzeln speichern und wieder laden')
+        dm.click('#tabs button[data-tab=players]'); time.sleep(0.2)
+        dm.click('.party-card >> nth=0'); time.sleep(0.3)
+        with dm.expect_download() as dl:
+            dm.locator('.sheet-head button', has_text='Speichern').first.click()
+        char_file = os.path.join('/tmp', dl.value.suggested_filename); dl.value.save_as(char_file)
+        assert dl.value.suggested_filename.startswith('charakter_'), dl.value.suggested_filename
+        with tom.expect_download() as dl2:
+            tom.locator('.sheet-head button', has_text='Speichern').first.click()
+        assert dl2.value.suggested_filename.startswith('charakter_')
+        sub(dm, 'scenes')
+        with dm.expect_download() as dl3:
+            dm.get_by_role('button', name='Karte speichern').click()
+        map_file = os.path.join('/tmp', dl3.value.suggested_filename); dl3.value.save_as(map_file)
+        n_sc = dm.evaluate("window.dnd.board.state.scenes.length")
+        with dm.expect_file_chooser() as fc:
+            dm.get_by_role('button', name='Karte laden …').click()
+        fc.value.set_files(map_file); time.sleep(1.0)
+        assert dm.evaluate("window.dnd.board.state.scenes.length") == n_sc + 1
+        new_sc = dm.evaluate("window.dnd.board.state.scenes.at(-1)")
+        old_sc = dm.evaluate("window.dnd.board.state.scenes.find(s => s.name === 'Waldweg')")
+        assert new_sc['grid']['size'] == old_sc['grid']['size'] and new_sc['name'] == 'Waldweg' and new_sc['tokens'] == []
+        panel_shot(dm, '82-karte-laden.png', 420)
+        dm.evaluate("(id) => window.dnd.act({ type: 'scene.delete', id })", new_sc['id']); time.sleep(0.3)
+        dm.click('#tabs button[data-tab=npcs]'); time.sleep(0.3)
+        n_npc = dm.evaluate("window.dnd.board.state.npcs.length")
+        dm.locator('.npc-list-box summary').evaluate("(el) => { if (!el.parentElement.open) el.click(); }"); time.sleep(0.2)
+        dm.locator('.npc-list button.link').first.click(); time.sleep(0.4)
+        with dm.expect_download() as dl4:
+            dm.locator('.sheet-head button', has_text='Speichern').first.click()
+        npc_file = os.path.join('/tmp', dl4.value.suggested_filename); dl4.value.save_as(npc_file)
+        assert dl4.value.suggested_filename.startswith('npc_'), dl4.value.suggested_filename
+        with dm.expect_file_chooser() as fc:
+            dm.locator('.section-head').get_by_role('button', name='Laden …').click()
+        fc.value.set_files(npc_file); time.sleep(0.8)
+        assert dm.evaluate("window.dnd.board.state.npcs.length") == n_npc + 1
+
         step('Spiel: Einladen, Plätze, Speichern')
         dm.click('#tabs button[data-tab=game]'); time.sleep(0.8)
         # Infotexte als Dokument

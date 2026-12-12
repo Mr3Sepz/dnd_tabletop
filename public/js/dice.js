@@ -2,7 +2,7 @@
 // Gewürfelt wird auf dem Server. Echte Würfel am Tisch bleiben gleichwertig.
 
 import { icon } from './icons.js';
-import { h, toast } from './util.js';
+import { h, toast, dialog } from './util.js';
 import { info } from './help.js';
 import { term, termText, LANG } from './i18n.js';
 
@@ -63,6 +63,55 @@ export class DicePanel {
     if (res && res.roll && res.roll.secret) toast(`Verdeckt: ${describe(res.roll.expr)} = ${res.roll.total}`);
   }
 
+  /** Spezialwürfel aus dem Spielstand (Seiten mit eigener Beschriftung). */
+  setCustom(list) {
+    const key = JSON.stringify(list || []);
+    if (key === this.customKey) return;
+    this.customKey = key;
+    this.custom = list || [];
+    this.renderCustom();
+  }
+
+  async rollCustom(die) {
+    const res = await this.opts.act({ type: 'dice.custom', dieId: die.id, count: this.customCount || 1, secret: this.opts.isDM && this.secret });
+    if (res && res.roll && res.roll.secret) toast(`Verdeckt: ${res.roll.expr}: ${res.roll.faces.join(', ')}`);
+  }
+
+  async editCustom(die) {
+    const r = await dialog({
+      title: die ? 'Spezialwürfel bearbeiten' : 'Neuer Spezialwürfel',
+      body: 'Eine Seite pro Zeile, z. B. „Treffer“, „Ausweichen“, „Biss“. Gleiche Zeilen mehrmals = häufiger. Sind alle Seiten Zahlen, wird zusammengezählt.',
+      fields: [
+        { name: 'name', label: 'Name', value: die ? die.name : '' },
+        { name: 'sides', label: 'Seiten', type: 'textarea', value: die ? die.sides.join('\n') : '' },
+      ],
+      okText: die ? 'Speichern' : 'Anlegen',
+      buttons: die ? [{ value: 'delete', label: 'Löschen', cls: 'danger' }, { value: 'save', label: 'Speichern' }] : null,
+    });
+    if (!r) return;
+    if (r._button === 'delete') { await this.opts.act({ type: 'die.delete', id: die.id }); return; }
+    const payload = { name: r.name, sides: String(r.sides || '').split('\n') };
+    if (die) await this.opts.act({ type: 'die.update', id: die.id, die: payload });
+    else await this.opts.act({ type: 'die.create', die: payload });
+  }
+
+  renderCustom() {
+    if (!this.customEl) return;
+    const list = this.custom || [];
+    this.customCount = this.customCount || 1;
+    const count = h('b.dice-count', {}, String(this.customCount));
+    const set = (n) => { this.customCount = Math.max(1, Math.min(20, n)); count.textContent = String(this.customCount); };
+    if (!list.length && !this.opts.isDM) { this.customEl.replaceChildren(); return; }
+    this.customEl.replaceChildren(...[
+      h('div.dice-custom-head', {}, icon('custom-die', 18), h('b', {}, ' Spezialwürfel'),
+        list.length ? h('span.custom-count', { title: 'Wie viele auf einmal' }, h('button.icon', { title: 'Weniger', onclick: () => set(this.customCount - 1) }, '−'), count, h('button.icon', { title: 'Mehr', onclick: () => set(this.customCount + 1) }, '+')) : null),
+      ...list.map((d) => h('div.dice-custom-row', {},
+        h('button.small.dice-custom', { dataset: { die: d.id }, title: d.sides.join(' · '), onclick: () => this.rollCustom(d) }, h('span', { 'data-raw': '' }, d.name)),
+        h('span.hint.dice-custom-sides', { 'data-raw': '' }, d.sides.join(' · ')),
+        this.opts.isDM ? h('button.icon', { title: 'Bearbeiten', 'aria-label': `${d.name} bearbeiten`, onclick: () => this.editCustom(d) }, '✎') : null)),
+      this.opts.isDM ? h('button.small', { onclick: () => this.editCustom(null) }, '+ Spezialwürfel') : null].filter(Boolean));
+  }
+
   setLog(log) {
     const changed = JSON.stringify(log.map((l) => l.id)) !== JSON.stringify(this.log.map((l) => l.id));
     this.log = log;
@@ -71,6 +120,7 @@ export class DicePanel {
 
   /** Neuer Wurf von irgendwem: kurz einblenden. */
   announce(r) {
+    if (r.custom) { toast(`${r.by}${r.secret ? ' (verdeckt)' : ''}: ${r.expr}: ${r.faces.join(', ')}${r.total !== null ? ` = ${r.total}` : ''}`); return; }
     toast(`${r.by}${r.secret ? ' (verdeckt)' : ''}: ${describe(r.expr)} = ${r.total}   ·   ${cleanDetail(r.detail)}`);
   }
 
@@ -107,7 +157,7 @@ export class DicePanel {
       summary.textContent = `${this.mode ? `2${label(this.die).toUpperCase()}` : `${this.count}${label(this.die).toUpperCase()}`}${m}`;
     };
     this.logEl = h('ol.dice-log');
-    this.panel.replaceChildren(
+    this.panel.replaceChildren(...[
       h('div.dice-head', {}, h('b', {}, 'Würfeln'), h('button.icon', { onclick: () => this.toggle(false), title: 'Schließen' }, '×')),
       h('div.dice-adv', {}, advBtn, disBtn, info('advantage')),
       h('div.dice-count-row', {}, h('span', {}, 'Anzahl'), minus, countEl, plus),
@@ -115,17 +165,22 @@ export class DicePanel {
       h('div.dice-go', {}, summary,
         h('button.primary.dice-roll', { onclick: () => this.roll(this.expression()) }, '🎲 Würfeln')),
       this.opts.isDM ? h('label.check', {}, h('input', { type: 'checkbox', checked: this.secret, onchange: (e) => { this.secret = e.target.checked; } }), 'Verdeckt würfeln (nur ich sehe es)') : null,
+      (this.customEl = h('div.dice-custom-box')),
       unitConverter(),
       this.logEl,
-    );
+    ].filter(Boolean));
     sync();
+    this.renderCustom();
     this.renderLog();
   }
 
   renderLog() {
     if (!this.logEl) return;
     this.logEl.replaceChildren(...[...this.log].reverse().slice(0, 30).map((r) => h(`li${r.secret ? '.secret' : ''}`, {},
-      h('span.who', {}, r.by), h('span.total', {}, String(r.total)),
-      h('span.detail', {}, `${describe(r.expr)}: ${cleanDetail(r.detail)}${r.secret ? ' · verdeckt' : ''}`))));
+      h('span.who', {}, r.by),
+      r.custom ? h('span.total.custom', { 'data-raw': '' }, r.total !== null ? String(r.total) : r.faces.join(', ')) : h('span.total', {}, String(r.total)),
+      r.custom
+        ? h('span.detail', { 'data-raw': '' }, `${r.expr}${r.total !== null ? `: ${r.faces.join(', ')}` : ''}${r.secret ? ' · verdeckt' : ''}`)
+        : h('span.detail', {}, `${describe(r.expr)}: ${cleanDetail(r.detail)}${r.secret ? ' · verdeckt' : ''}`))));
   }
 }

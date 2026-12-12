@@ -67,6 +67,10 @@ class Store {
     return path.join(this.assetDir, file);
   }
 
+  readAsset(file) {
+    return fs.readFileSync(this.assetPath(file));
+  }
+
   writeAsset(file, buffer) {
     fs.writeFileSync(this.assetPath(file), buffer);
   }

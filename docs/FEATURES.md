@@ -127,6 +127,9 @@ Grundlage sind die vom DM bestätigte Featureliste (20.11.2026) und die Vorschl�
 | — | Linienmodus | ✅ | An/aus: nur gerade Linien für Freihand, Radierer und alle Pinsel |
 | — | Farbstich | ✅ | Ganze Karte einfärben (Rot, Grün, Blau, Lila, Sepia, eigene Farbe), Stärke, pro Szene, für alle |
 | — | Infotexte als Dokument | ✅ | Alle Infopunkte mit Überschrift als Word-Datei oder Druckseite, mit DM-Anpassungen |
+| — | Kartenstapel | ✅ | Stapel mit Karten (Bild, Text, Anzahl, Rückseite), Hände (nur Besitzer und DM sehen sie), Tisch (offen/verdeckt, verschieben, umdrehen, weitergeben), Ablage, mischen |
+| — | Spezialwürfel | ✅ | Seiten mit eigener Beschriftung, mehrere auf einmal, Summe bei Zahlen |
+| — | Bausteine | ✅ | Charakter, NPCs und Karte (Bild + Raster) einzeln als ZIP speichern und in andere Spielstände laden |
 | — | Regen | ✅ | Animiertes Overlay pro Szene: Aus, Niesel, Regen, Starkregen; für alle sichtbar |
 | — | Reiter „Inhalte“ | ✅ | Unterreiter Szenen · Figuren · Bilder · Zeichnen und Malen (Zeichnen, Fog of War, Licht, Feuerschein, Nebel, Blitze, Regen, mit allen Einstellungen); Zeichnen/Malen nur noch dort, nicht in der Werkzeugleiste; Unterreiter bleiben beim Scrollen stehen |
 | — | Eigene Symbole | ✅ | SVG-Symbole statt Emojis in der Werkzeugleiste und bei Weltkarte, Chat, Tagebuch, Würfel |

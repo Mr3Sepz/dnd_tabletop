@@ -47,7 +47,7 @@ export function connect(joinPayload, handlers) {
       conn.joined = true;
       if (res.role === 'dm') { conn.session = res.session; storeDmSession(res.session); }
       else if (res.role === 'spectator') { /* nichts zu merken */ }
-      else { conn.seat = res.seat; storeSeat({ seat: res.seat, claimToken: res.claimToken }); }
+      else { conn.seat = res.seat; conn.session = res.claimToken; storeSeat({ seat: res.seat, claimToken: res.claimToken }); }
       handlers.onJoined?.(res);
       resolve(true);
     });

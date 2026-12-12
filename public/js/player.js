@@ -13,6 +13,7 @@ import { DicePanel } from './dice.js';
 import { AbilitySheet } from './charsheet.js';
 import { Journal } from './journal.js';
 import { icon } from './icons.js';
+import { CardsUI } from './cards.js';
 import { ChatPanel } from './chat.js';
 import { WorldMap } from './worldmap.js';
 import { setHelpOverrides } from './help.js';
@@ -56,6 +57,10 @@ const board = new Board($('#board'), {
   onCreateDrawing: (d) => conn.act({ type: 'drawing.create', sceneId: sceneId(), drawing: d }),
   onToolDone: () => renderToolbar(),
   onPing: (p) => conn.ping(sceneId(), p.x, p.y),
+  canDragCard: (c) => cards.canDrag(c),
+  onCardMove: (c, x, y) => cards.tableMove(c, x, y),
+  onCardClick: (c) => cards.tableClick(c),
+  onCardFlip: (c) => cards.tableFlip(c),
 });
 
 const conn = connect({ mode: 'player', seat, pin: join.pin, playerName: join.playerName, color: join.color }, {
@@ -64,7 +69,7 @@ const conn = connect({ mode: 'player', seat, pin: join.pin, playerName: join.pla
   onKicked: (k) => gone('Platz freigegeben', k.reason),
   onStopping: () => gone('Spiel beendet', 'Der DM hat den Server beendet.'),
   onConnection: (ok) => $('#conn').classList.toggle('on', ok),
-  onState: (s) => { state = s; setHelpOverrides(s.helpTexts); dice.setLog(s.diceLog || []); render(); },
+  onState: (s) => { state = s; setHelpOverrides(s.helpTexts); dice.setLog(s.diceLog || []); dice.setCustom(s.customDice); cards.update(s); render(); },
   onChat: (m) => chat.receive(m),
   onChatHistory: (list) => chat.setHistory(list),
   onTokenMoved: (m) => board.moveToken(m.id, m.x, m.y),
@@ -73,6 +78,7 @@ const conn = connect({ mode: 'player', seat, pin: join.pin, playerName: join.pla
 });
 
 const dice = new DicePanel({ isDM: false, act: (a) => conn.act(a) });
+const cards = new CardsUI({ isDM: false, act: (a) => conn.act(a), mySeat: () => seat, sceneId: () => sceneId(), viewCenter: () => board.viewCenter() });
 const seatName = (n) => {
   const c = state && state.characters.find((x) => x.seat === n);
   const st = state && state.seats.find((x) => x.seat === n);
@@ -168,6 +174,8 @@ function render() {
         kind: 'character',
         showPrivateNotes: false, // steht jetzt im Tagebuch
         canPickPortrait: false,
+        // Eigenen Charakter als Datei speichern (für die nächste Kampagne oder einen anderen DM)
+        actions: [{ label: 'Speichern', title: 'Charakter als Datei speichern', onClick: () => downloadCharacter(me.id) }],
         onPatch: (patch) => conn.act({ type: 'character.update', id: me.id, patch }),
         onConditions: (list) => conn.act({ type: 'conditions.set', target: { kind: 'character', id: me.id }, conditions: list }),
       });
@@ -183,6 +191,14 @@ function render() {
     abilities.update(me);
   }
   journal.update();
+}
+
+async function downloadCharacter(id) {
+  const res = await fetch(`/api/part/character/${id}`, { headers: { 'x-session': conn.session } });
+  if (!res.ok) return;
+  const name = (/filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '') || [])[1] || 'charakter.zip';
+  const link = h('a', { href: URL.createObjectURL(await res.blob()), download: name });
+  document.body.append(link); link.click(); link.remove();
 }
 
 $('#zoomIn').onclick = () => board.zoomBy(1.25);

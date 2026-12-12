@@ -23,10 +23,10 @@ Keine Cloud, kein Abo, keine Accounts. Alle Daten bleiben bei dir.
 - [Loslegen](#loslegen)
 - [Die DM-Ansicht im Überblick](#die-dm-ansicht-im-überblick) · [Ohne Karte spielen](#ohne-karte-spielen)
 - [Vor der Sitzung](#vor-der-sitzung): [Einladen](#1-spieler-einladen) · [Szenen und Karten](#2-szenen-und-karten) · [Bilder, Figuren und NPCs](#3-bilder-figuren-und-npcs) · [Objekte und Zeichnungen](#4-objekte-zeichnungen-und-schablonen)
-- [Während des Spiels](#während-des-spiels): [Figurenmenü](#5-das-figurenmenü) · [Mehrere Figuren](#6-mehrere-figuren-auf-einmal) · [Initiative, Runden, Effekte](#7-porträtleiste-und-initiative) · [Schaden und Zustände](#8-schaden-zustände-und-0-hp) · [Charakterbogen und Attribute](#9-der-charakterbogen) · [Inventar, Waffen, Zauber](#10-inventar) · [Fog of War](#11-fog-of-war) · [Getrennte Gruppen](#12-getrennte-gruppen) · [Sicht pro Spieler](#13-sicht-pro-spieler) · [Messen](#14-entfernungen-messen) · [Würfel und Fuß ↔ Meter](#15-würfeln) · [Vorschau](#16-als-spieler-ansehen)
+- [Während des Spiels](#während-des-spiels): [Figurenmenü](#5-das-figurenmenü) · [Mehrere Figuren](#6-mehrere-figuren-auf-einmal) · [Initiative, Runden, Effekte](#7-porträtleiste-und-initiative) · [Schaden und Zustände](#8-schaden-zustände-und-0-hp) · [Charakterbogen und Attribute](#9-der-charakterbogen) · [Inventar, Waffen, Zauber](#10-inventar) · [Fog of War](#11-fog-of-war) · [Getrennte Gruppen](#12-getrennte-gruppen) · [Sicht pro Spieler](#13-sicht-pro-spieler) · [Messen](#14-entfernungen-messen) · [Würfel, Spezialwürfel, Fuß ↔ Meter](#15-würfeln) · [Kartenstapel](#kartenstapel) · [Vorschau](#16-als-spieler-ansehen)
 - [Alle zusammen](#alle-zusammen): [Tagebuch](#17-tagebuch-quests-notizen-privates-tagebuch) · [Chat](#18-chat) · [Weltkarte](#19-weltkarte) · [Zuschauer-Bildschirm](#20-zuschauer-bildschirm)
 - [Themes und Darkmode](#themes-und-darkmode) · [Deutsch und Englisch](#deutsch-und-englisch) · [Infopunkte für Einsteiger](#infopunkte-für-einsteiger)
-- [Notizen, Speichern, Beenden](#notizen-speichern-beenden)
+- [Notizen, Speichern, Beenden](#notizen-speichern-beenden) (auch: Charaktere, NPCs und Karten einzeln speichern)
 - [Was deine Spieler sehen](#was-deine-spieler-sehen)
 - [Spickzettel](#spickzettel)
 - [Einstellungen](#einstellungen) · [Probleme lösen](#probleme-lösen) · [Für Entwickler](#für-entwickler) · [Lizenzen](#lizenzen)
@@ -88,8 +88,8 @@ Im Reiter **Spiel** steht ein QR-Code. Die Spieler scannen ihn mit dem Handy, w�
 | **Porträtleiste** (oben) | Links **Runde** und **Effekttimer**, daneben alle Kampfteilnehmer in Initiative-Reihenfolge. Wer dran ist, hat einen roten Rahmen. Die Spieler sehen die Leiste auch |
 | **Werkzeugleiste** (links auf der Karte) | Auswählen · Messen · Ping · **Würfel** · Objekt · Zauberschablone. Zeichnen und Malen stehen unter *Inhalte → Zeichnen und Malen*; ist dort ein Werkzeug aktiv, steht es zusätzlich unten in der Leiste (antippen = fertig). Alle Werkzeuge haben eigene, schlichte Symbole; mit der Maus darüber steht der Name |
 | **Karte** (Mitte) | Mausrad oder zwei Finger = Zoom, Fläche ziehen = verschieben, **Rechtsklick** oder **lange drücken** auf eine Figur = Menü |
-| **Seitenleiste** (rechts) | Reiter *Spieler · NPCs · Inventar · **Inhalte** · Spiel*. *Inhalte* hat vier Unterreiter: **Szenen · Figuren · Bilder · Zeichnen und Malen** |
-| **Runde Knöpfe** (unten links) | **Weltkarte** (grün) · **Chat** (blau) · **Tagebuch** (rot) mit Quests und Notizen |
+| **Seitenleiste** (rechts) | Reiter *Spieler · NPCs · Inventar · **Inhalte** · Spiel*. *Inhalte* hat fünf Unterreiter: **Szenen · Figuren · Bilder · Zeichnen und Malen · Karten** |
+| **Runde Knöpfe** (unten links) | **Weltkarte** (grün) · **Chat** (blau) · **Tagebuch** (rot) mit Quests und Notizen · **Karten** (lila, sobald es einen Kartenstapel gibt) |
 
 Auf dem Tablet oder Handy klappt die Seitenleiste mit **☰** auf und zu.
 
@@ -133,13 +133,14 @@ Fliegt jemand kurz aus dem WLAN, landet er automatisch wieder auf seinem Platz. 
 
 ### Der Reiter „Inhalte“
 
-Alles, was zur Karte gehört, steckt im Reiter **Inhalte**, mit vier Unterreitern wie bei *NPCs / Gegner*:
+Alles, was zur Karte gehört, steckt im Reiter **Inhalte**, mit fünf Unterreitern wie bei *NPCs / Gegner*:
 
 | Unterreiter | Was drin ist |
 | --- | --- |
 | **Szenen** | Szenen anlegen und wechseln, Karte, Raster, Nachtfilter, Notiz zur Szene, ganz unten die Plätze der Spieler |
 | **Figuren** | Liste der Objekte und Schablonen der Szene |
 | **Bilder** | Deine Bildersammlung mit Ordnern |
+| **Karten** | Eigene [Kartenstapel](#kartenstapel) anlegen: Karten mit Bild und Text, Anzahl, Rückseite, mischen |
 | **Zeichnen und Malen** | Rechteck, Ellipse, Freihand, Radierer und die Zeichnungen der Szene · Fog of War · Licht · **Feuerschein** · Nebel und Wolken · Blitze · Regen. Jeder Kasten hat seine Einstellungen direkt dabei: Farbe, Pinselgröße und **Stärke** (schwach bis stark), beim Feuer zusätzlich **Flackern** |
 
 Alle Zeichen- und Malwerkzeuge gibt es **nur hier**, die Werkzeugleiste bleibt dadurch kurz. Objekte und Zauberschablonen bleiben in der Werkzeugleiste, weil auch die Spieler Schablonen benutzen. Beim Scrollen bleiben die Unterreiter (wie bei *NPCs / Gegner*) oben stehen, nur der Inhalt darunter scrollt. Am Handy klappt die Seitenleiste nach der Wahl eines Malwerkzeugs von selbst zu, damit du auf der Karte malen kannst.
@@ -557,7 +558,36 @@ Jeder Wurf wird kurz bei allen eingeblendet und landet im Protokoll.
 
 **Verdeckt würfeln** (Haken): Das Ergebnis siehst nur du. Echte Würfel am Tisch bleiben natürlich gleichwertig.
 
+**Spezialwürfel:** Würfel mit eigenen Seiten, z. B. *Treffer, Treffer, Ausweichen, Biss, Flucht, Patzer*. Der DM legt sie im Würfelfenster mit **+ Spezialwürfel** an: Name und eine Seite pro Zeile. Eine Seite mehrmals eintragen macht sie wahrscheinlicher. Alle können sie würfeln, auch mehrere auf einmal (− / +). Im Protokoll stehen die gewürfelten Seiten; sind alle Seiten Zahlen (z. B. *−1, 0, +1*), wird zusätzlich zusammengezählt. Mit ✎ änderst oder löschst du einen Spezialwürfel.
+
+<img src="docs/img/81-spezialwuerfel.webp" width="300" alt="Würfelfenster mit Spezialwürfel Kampfwürfel und seinen Seiten">
+
 **Fuß ↔ Meter:** Im selben Fenster rechnet ein kleiner Rechner um, in beide Richtungen. Darunter steht der gerundete Wert der deutschen Regelbücher (5 ft = 1,5 m).
+
+### Kartenstapel
+
+Für Beute, Ereignisse, Zauberkarten, das *Deck of Many Things* oder ein ganzes Kartenspiel.
+
+**Anlegen** (DM, *Inhalte → Karten*):
+- **+ Neuer Stapel**, dann **+ Karte**: Name, Text, Bild aus der Bildersammlung und **wie oft** die Karte im Stapel steckt. **+ Karten aus Bildern** macht aus mehreren Bildern auf einmal je eine Karte (z. B. eingescannte Karten).
+- Pro Stapel: **Rückseite** (Farbe oder Bild), **Kartengröße** auf dem Tisch in Feldern, und ob **Spieler ziehen dürfen**.
+- **Mischen**, **Ablage einmischen** und **Alle zurück und mischen** (holt alle Karten von Händen und Tisch zurück).
+
+<img src="docs/img/77-karten-stapel.webp" width="300" alt="Unterreiter Karten: Stapel Ereignisse mit drei Karten und Einstellungen">
+
+**Spielen** (alle, runder lila Knopf **Karten** unten links, mit der Anzahl deiner Handkarten):
+- **Deine Hand:** Nur du siehst deine Karten. Die anderen sehen nur, wie viele du hast; der DM sieht alle Hände.
+- **Ziehen** nimmt die oberste Karte auf die Hand. **Aufdecken** legt sie gleich offen auf den Tisch, der DM kann sie auch **verdeckt hinlegen**.
+- Eine Handkarte antippen: **offen** oder **verdeckt auf den Tisch**, **ablegen** oder an jemand anderen **geben**. Der DM kann Karten außerdem oben oder unter den Stapel zurücklegen.
+- Neben jedem Stapel liegt die oberste Karte der **Ablage**, offen für alle.
+
+<img src="docs/img/78-karten-hand.webp" width="460" alt="Kartenfenster eines Spielers: zwei Handkarten, Stapel mit Ziehen und Aufdecken">
+
+**Auf dem Tisch** (also auf der Karte): Karten liegen unter den Figuren und lassen sich verschieben. **Doppelt tippen** dreht eine Karte um, **einmal tippen** zeigt sie groß mit allen Möglichkeiten. Eine **verdeckte** Karte sehen alle von hinten, nur wer sie hingelegt hat und der DM sehen die Vorderseite; sie ist dann blau gestrichelt umrandet und mit *verdeckt* markiert. Spieler dürfen nur ihre eigenen Karten bewegen, umdrehen und weitergeben.
+
+<img src="docs/img/79-karten-tisch.webp" width="460" alt="Karten auf dem Tisch: eine offen, eine verdeckt mit blauem Rand"> <img src="docs/img/80-karte-aktionen.webp" width="220" alt="Karte groß mit Aktionen: Aufdecken, Auf meine Hand, Ablegen, Geben">
+
+**Auch für Brettspiele:** Mit Stapeln, verdeckten Karten, Spezialwürfeln und Figuren auf einem Spielplan-Bild lassen sich auch Brettspiele mit verdeckten Informationen spielen, z. B. eine Jagd wie *Fury of Dracula*: Der DM spielt die verborgene Seite und legt die Spur verdeckt aus, die Jäger ziehen Ereigniskarten und decken Kampfkarten gleichzeitig auf. Die Regeln achtet die App nicht, das macht ihr am Tisch. Spielplan und Karten müsst ihr selbst einscannen; sie sind urheberrechtlich geschützt und gehören nur in eure eigene Runde.
 
 ### 16. Als Spieler ansehen
 
@@ -748,6 +778,18 @@ Münzen und Gegenstände findest du im Reiter **[Inventar](#10-inventar)**.
 - **Spielstand herunterladen:** eine ZIP-Datei mit *allem* (Szenen, Bilder, Figuren, Nebel, Zeichnungen, Werte, Inventare, Notizen). Du kannst so oft speichern, wie du willst.
 - **Spielstand laden:** stellt den Stand exakt wieder her, auch auf einem anderen Rechner.
 
+**Einzelne Teile speichern und wiederverwenden** (Bausteine): Charaktere, NPCs und Karten lassen sich einzeln als kleine Datei speichern und in jedem anderen Spielstand wieder laden, z. B. für die nächste Kampagne oder ein anderes Abenteuer.
+
+| Was | Speichern | Laden |
+| --- | --- | --- |
+| **Charakter** | Im Bogen auf **Speichern** (DM bei jedem Charakter, Spieler bei ihrem eigenen) | DM: im Bogen des Platzes **Laden …** – ersetzt den Charakter auf diesem Platz, das Tagebuch des Spielers bleibt |
+| **NPCs und Gegner** | Im Bogen auf **Speichern**, oder mehrere auswählen und in der Auswahlleiste **Speichern** (eine Datei für alle) | *NPCs* → **Laden …** – kommen dazu, im gerade offenen Unterreiter |
+| **Karte** | *Inhalte → Szenen* → beim Hintergrund **Karte speichern**: das Bild mit Raster (Größe, Form, Versatz, Farbe), Kartengröße und Drehung | *Inhalte → Szenen* → **Karte laden …** – wird eine neue, leere Szene |
+
+Bilder kommen mit (auch der runde Porträtausschnitt). Nichts im laufenden Spiel wird überschrieben, außer dem Charakter auf dem gewählten Platz. Das private Tagebuch der Spieler bleibt immer im Spiel und landet nicht in der Datei. Die Dateien sind ZIP-Dateien mit einer Beschreibung (`manifest.json`), damit sie auch spätere Versionen der App noch lesen können. Ein ganzer Spielstand lässt sich hier nicht laden, das geht nur über *Spielstand laden*.
+
+<img src="docs/img/82-karte-laden.webp" width="300" alt="Szenenliste mit Karte laden und Karte speichern">
+
 **Beenden:** *Spiel → Server beenden* speichert und trennt alle. Alternativ schließt du das schwarze Startfenster oder drückst darin Strg+C. Ein zweiter Doppelklick auf die App öffnet die laufende Runde, statt eine neue zu starten.
 
 <br clear="right">
@@ -788,6 +830,10 @@ Münzen und Gegenstände findest du im Reiter **[Inventar](#10-inventar)**.
 | Bild als NPC, Objekt, Karte, Weltkarte | *Bilder* → Bild antippen |
 | Spielerbild zuordnen | *Bilder* → *Charaktere/NPCs* → Bild antippen → **Porträt für …** |
 | Trank: +8 Stärke für 8 Runden | Bogen → *Attribute* → **+ Effekt hinzufügen** |
+| Charakter in die nächste Kampagne mitnehmen | Bogen → **Speichern**, im neuen Spiel → **Laden …** |
+| Karte wiederverwenden | *Inhalte → Szenen* → **Karte speichern** / **Karte laden …** |
+| Beute als Karten ziehen | *Inhalte → Karten* → Stapel anlegen, dann runder Knopf **Karten** → **Ziehen** |
+| Eigener Würfel (z. B. Treffer/Biss/Flucht) | Würfel → **+ Spezialwürfel** |
 | Rotstich bei Gefahr | *Zeichnen und Malen* → **Farbstich** → Rot |
 | Infotexte ausdrucken oder bearbeiten | *Spiel* → **Infotexte als Dokument** |
 | Lagerfeuer bei Nacht | *Inhalte → Szenen* → Nachtfilter, dann *Zeichnen und Malen* → **Feuerschein malen** (Flackern und Stärke einstellen) |
