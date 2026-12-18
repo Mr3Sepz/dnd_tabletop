@@ -6,17 +6,24 @@
 
 import { LANG } from './i18n.js';
 
-let srdPromise = null;
-/** SRD-Daten einmal laden. */
-export function loadSrd() {
-  if (!srdPromise) srdPromise = fetch('/shared/srd52.json').then((r) => { if (!r.ok) throw new Error('Regeldaten nicht gefunden'); return r.json(); });
-  return srdPromise;
+/** Die zwei frei lizenzierten Regelwerke. */
+export const RULESETS = {
+  srd52: { label: 'Regeln von 2024', short: '2024', doc: 'SRD 5.2', source: 'System Reference Document 5.2' },
+  srd51: { label: 'Regeln von 2014', short: '2014', doc: 'SRD 5.1', source: 'System Reference Document 5.1' },
+};
+const srdPromises = {};
+/** SRD-Daten eines Regelwerks einmal laden (srd52 = 2024, srd51 = 2014). */
+export function loadSrd(rules = 'srd52') {
+  const key = RULESETS[rules] ? rules : 'srd52';
+  if (!srdPromises[key]) srdPromises[key] = fetch(`/shared/${key}.json`).then((r) => { if (!r.ok) throw new Error('Regeldaten nicht gefunden'); return r.json(); });
+  return srdPromises[key];
 }
 
 // Deutsche Namen (eigene Übersetzung der Spielbegriffe); Regeltexte bleiben englisch (SRD)
 const DE = {
   barbarian: 'Barbar', bard: 'Barde', cleric: 'Kleriker', druid: 'Druide', fighter: 'Kämpfer', monk: 'Mönch', paladin: 'Paladin',
   ranger: 'Waldläufer', rogue: 'Schurke', sorcerer: 'Zauberer', warlock: 'Hexenmeister', wizard: 'Magier',
+  'half-elf': 'Halbelf', 'half-orc': 'Halbork', 'hill-dwarf': 'Hügelzwerg', 'high-elf': 'Hochelf', 'lightfoot-halfling': 'Leichtfuß-Halbling', 'rock-gnome': 'Felsengnom',
   dragonborn: 'Drachenblütiger', dwarf: 'Zwerg', elf: 'Elf', gnome: 'Gnom', goliath: 'Goliath', halfling: 'Halbling', human: 'Mensch', orc: 'Ork', tiefling: 'Tiefling',
   acolyte: 'Akolyth', criminal: 'Krimineller', sage: 'Weiser', soldier: 'Soldat',
 };
@@ -142,12 +149,30 @@ export function classSpells(db, cls, maxLevel) {
 export const COUNTER_KEYS = {
   rage_count: 'Kampfrausch (Rage)', channel_divinity_charges: 'Göttliche Macht (Channel Divinity)', wild_shape_uses: 'Tiergestalt (Wild Shape)',
   second_wind_uses: 'Zweiter Wind (Second Wind)', focus_points: 'Fokuspunkte (Focus Points)', sorcery_points: 'Zaubereipunkte (Sorcery Points)',
+  ki_points: 'Ki-Punkte (Ki)', action_surges: 'Tatendrang (Action Surge)', indomitable_uses: 'Unbeugsam (Indomitable)',
 };
 export const EXTRA_LABEL = {
   rage_damage_bonus: 'Kampfrausch-Schaden', bardic_inspiration_die: 'Bardische Inspiration', martial_arts_die: 'Kampfkunst-Würfel',
   unarmored_movement_bonus: 'Ungerüstete Bewegung', sneak_attack: 'Hinterhältiger Angriff', eldritch_invocations: 'Schauerliche Anrufungen',
   weapon_mastery: 'Waffenmeisterschaften', favored_enemies: 'Erzfeind (Favored Enemy)',
+  brutal_critical_dice: 'Brutaler Kritischer Treffer', song_of_rest_die: 'Lied der Rast', destroy_undead_cr: 'Untote vernichten bis HG',
+  wild_shape_max_cr: 'Tiergestalt bis HG', extra_attacks: 'Zusätzliche Angriffe', metamagic_known: 'Metamagie', invocations_known: 'Anrufungen',
+  favored_terrain: 'Bevorzugtes Gelände', aura_range: 'Aura-Reichweite (ft)',
 };
+
+/**
+ * Wie viele Zauber vorbereitet bzw. bekannt sind. 2014: Kleriker, Druide, Magier = Stufe + Modifikator,
+ * Paladin = halbe Stufe + Modifikator (mind. 1); alle anderen haben eine feste Zahl aus der Tabelle.
+ */
+export function preparedCount(cls, level, abilities) {
+  const lv = classLevel(cls, level);
+  if (!lv || !lv.slots || !lv.slots.some((n) => n > 0)) return lv && lv.prepared ? lv.prepared : 0;
+  if (cls.prepares && cls.spellAbility) {
+    const m = Math.floor(((abilities[cls.spellAbility] || 10) - 10) / 2);
+    return Math.max(1, (cls.prepares === 'half' ? Math.floor(level / 2) : level) + m);
+  }
+  return lv.prepared || 0;
+}
 
 /** Rüstungsklasse aus Rüstung, Schild und Attributen (plus ungerüstete Verteidigung von Barbar/Mönch). */
 export function armorClass(db, build, abilities) {
@@ -168,7 +193,8 @@ export function hitPoints(db, build, level, abilities) {
   const die = cls ? cls.hitDie : Number(build.hitDie) || 8;
   const con = Math.floor(((abilities.con || 10) - 10) / 2);
   const sp = db.bySpecies.get(build.speciesId);
-  const perLevel = con + (sp && sp.hpPerLevel ? Number(sp.hpPerLevel) : 0) + (Number(build.hpBonusPerLevel) || 0);
+  const lin = sp && sp.lineages ? sp.lineages.find((l) => l.id === build.lineageId) : null;
+  const perLevel = con + (sp && sp.hpPerLevel ? Number(sp.hpPerLevel) : 0) + (lin && lin.hpPerLevel ? Number(lin.hpPerLevel) : 0) + (Number(build.hpBonusPerLevel) || 0);
   let hp = die + perLevel;
   for (let l = 2; l <= level; l++) hp += (Number((build.hpRolls || [])[l - 2]) || (die / 2 + 1)) + perLevel;
   return Math.max(1, hp);

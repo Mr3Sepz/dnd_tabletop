@@ -404,21 +404,34 @@ Verfügbar sind alle 5e-Zustände (blind, bezaubert, taub, verängstigt, gepackt
 
 ### Charakter erstellen und aufsteigen (Assistent)
 
-Für alle, die wenig Zeit ins Regelwerk stecken können: Ein **Assistent** führt Schritt für Schritt durch die Erstellung und jeden Stufenaufstieg und rechnet die Werte aus. Grundlage sind die frei lizenzierten Regeln des **System Reference Document 5.2** (die Regeln von 2024, CC BY 4.0): 12 Klassen mit je einer Unterklasse, 9 Spezies mit Abstammungen, 4 Hintergründe, 17 Talente, 339 Zauber, alle Rüstungen und Waffen. Was dort fehlt, legt der DM als [Homebrew](#homebrew-eigene-regelinhalte) an.
+Für alle, die wenig Zeit ins Regelwerk stecken können: Ein **Assistent** führt Schritt für Schritt durch die Erstellung und jeden Stufenaufstieg und rechnet die Werte aus. Zu Beginn fragt er, **nach welchen Regeln** ihr spielt; beide sind frei lizenziert (CC BY 4.0):
+
+| | Regeln von 2024 (SRD 5.2) | Regeln von 2014 (SRD 5.1) |
+|---|---|---|
+| Inhalt | 12 Klassen mit je einer Unterklasse, 9 Spezies mit Abstammungen, 4 Hintergründe, 17 Talente, 339 Zauber | 12 Klassen mit je einer Unterklasse, 9 Völker mit Untervölkern, 1 Hintergrund (Akolyth), 1 Talent (Ringer), 319 Zauber |
+| Attributsboni | vom Hintergrund (+2/+1 oder 3 × +1) | vom Volk und Untervolk (z. B. Hügelzwerg: KON +2, WEI +1; Halbelf: CHA +2 und zweimal +1 nach Wahl) |
+| Unterklasse | auf Stufe 3 | Kleriker, Zauberer, Hexenmeister auf Stufe 1, Druide und Magier auf 2, die übrigen auf 3 |
+| Zauber | feste Anzahl vorbereiteter Zauber je Stufe | Kleriker, Druide, Magier, Paladin bereiten Stufe (beim Paladin die Hälfte) + Attributsmodifikator vor; die übrigen haben bekannte Zauber |
+| Startausrüstung | Paket A oder Gold | mehrere Einzelwahlen (a)/(b) plus feste Teile |
+
+Die Wahl wird am Charakter gespeichert; Stufenaufstieg und Bogen nutzen danach dieselben Regeln. Beim neuen Erstellen kann man wechseln. Die 2014er Daten enthalten nur einen Hintergrund und ein Talent: Was fehlt, legt der DM als [Homebrew](#homebrew-eigene-regelinhalte) an; Homebrew steht in beiden Regelwerken zur Wahl. Ein Homebrew-Volk ohne eigene Boni bekommt in den 2014er Regeln +2/+1 nach Wahl.
 
 **Wo:** Spieler im Reiter **Bogen** → **Charakter erstellen** bzw. **Stufe aufsteigen**. Der DM öffnet bei jedem Charakter im Bogen **Bogen** und hat dort dieselben Knöpfe.
 
-**Erstellen** (Stufe 1), in sechs Schritten:
-1. **Klasse, Spezies, Hintergrund:** Unter jeder Wahl stehen die Eckdaten (Trefferwürfel, wichtigstes Attribut, Rettungswürfe, Übungen) und alle Merkmale der Stufe 1 mit Regeltext zum Aufklappen. Abstammung (z. B. Waldelf) und Größe wählst du gleich mit. Passt nichts: **Eigene Eingabe**; dann rechnet der Assistent an dieser Stelle nichts aus.
-2. **Attribute:** Standardreihe (15, 14, 13, 12, 10, 8 verteilen), Punktekauf (27 Punkte) oder eigene Werte (z. B. gewürfelt). Dazu der Bonus des Hintergrunds: +2/+1 oder dreimal +1. Ein Tipp sagt, welches Attribut die Klasse braucht.
+**Erstellen** (Stufe 1), in sieben Schritten:
+0. **Regelwerk:** 2024 oder 2014 (siehe oben).
+1. **Klasse, Spezies, Hintergrund** (2014: **Volk**, Untervolk; Unterklasse gleich hier, wenn die Klasse sie auf Stufe 1 bekommt): Unter jeder Wahl stehen die Eckdaten (Trefferwürfel, wichtigstes Attribut, Rettungswürfe, Übungen) und alle Merkmale der Stufe 1 mit Regeltext zum Aufklappen. Abstammung (z. B. Waldelf) und Größe wählst du gleich mit. Passt nichts: **Eigene Eingabe**; dann rechnet der Assistent an dieser Stelle nichts aus.
+2. **Attribute:** Standardreihe (15, 14, 13, 12, 10, 8 verteilen), Punktekauf (27 Punkte) oder eigene Werte (z. B. gewürfelt). Dazu der Bonus des Hintergrunds: +2/+1 oder dreimal +1 (2014: der feste Bonus des Volks). Ein Tipp sagt, welches Attribut die Klasse braucht.
 3. **Fertigkeiten und Talente:** Fertigkeiten des Hintergrunds stehen fest, die der Klasse wählst du (Anzahl wird geprüft). Je nach Wahl auch Fertigkeit der Spezies, Expertise (z. B. Schurke), Kampfstil (Kämpfer) und das Herkunftstalent (Mensch).
 4. **Zauber** (nur für Zauberwirker): Zaubertricks und vorbereitete Zauber aus der Klassenliste, jeweils mit Regeltext. K = Konzentration, R = Ritual.
 5. **Ausrüstung:** Startausrüstung von Klasse und Hintergrund (Paket A oder Gold). Die Rüstung aus dem Paket wird erkannt und die **RK** berechnet (auch ungerüstete Verteidigung von Barbar und Mönch). Waffen landen mit Angriffsbonus und Schaden bei den Angriffen, Gold im Geldbeutel, der Rest im Inventar.
 6. **Zusammenfassung:** alle Werte und Merkmale. **Übernehmen** schreibt Attribute, Rettungswürfe, Fertigkeiten, Trefferpunkte, RK, Bewegung, Zauberplätze, Zauber, Waffen und Zähler (z. B. Kampfrausch, Fokuspunkte, Bardische Inspiration) in den Bogen. Danach bleibt alles von Hand änderbar.
 
-**Stufenaufstieg:** Trefferpunkte per Durchschnitt oder Würfel (KON wird dazugerechnet), alle neuen Merkmale mit Regeltext, auf Stufe 3 die **Unterklasse**, auf den Stufen mit Attributserhöhung **+2 / +1+1 oder ein Talent**, auf Stufe 19 eine epische Gabe, Expertise und Kampfstil, wenn die Klasse sie bekommt, und **neue Zauber** bis zum höchsten verfügbaren Grad. Zauberplätze, Übungsbonus und Zähler steigen automatisch.
+**Stufenaufstieg:** Trefferpunkte per Durchschnitt oder Würfel (KON wird dazugerechnet), alle neuen Merkmale mit Regeltext, auf der Stufe der Klasse die **Unterklasse**, auf den Stufen mit Attributserhöhung **+2 / +1+1 oder ein Talent**, auf Stufe 19 eine epische Gabe, Expertise und Kampfstil, wenn die Klasse sie bekommt, und **neue Zauber** bis zum höchsten verfügbaren Grad. Zauberplätze, Übungsbonus und Zähler steigen automatisch.
 
 Nicht automatisch: Mehrklassen-Charaktere, Wahlmöglichkeiten innerhalb von Merkmalen (z. B. Waffenmeisterschaft, Schauerliche Anrufungen, Göttliche Ordnung) und Talente, die selbst Attribute erhöhen. Diese stehen als Regeltext da und werden von Hand eingetragen. Die Regeltexte sind englisch (so stehen sie im SRD), die Namen von Klassen, Spezies und Hintergründen zusätzlich deutsch.
+
+<img src="docs/img/84a-assistent-regelwerk.webp" width="460" alt="Assistent, erster Schritt: Regeln von 2024 oder 2014 wählen"> <img src="docs/img/91-assistent-2014.webp" width="460" alt="Assistent nach den Regeln von 2014: Klerikerin mit Lebensdomäne, Volk Zwerg, Untervolk Hügelzwerg">
 
 <img src="docs/img/84-assistent-klasse.webp" width="460" alt="Assistent: Klasse Magier mit Eckdaten und Merkmalen, Homebrew-Spezies Kobold"> <img src="docs/img/85-assistent-zauber.webp" width="460" alt="Assistent: Zauber wählen mit Regeltext">
 
@@ -1011,5 +1024,6 @@ bash scripts/build-windows.sh     # portable Windows-ZIP
 - **Programm:** MIT (siehe [LICENSE](LICENSE)). Die Testgrafiken in `test/art` sind für dieses Projekt erstellt.
 - **Regeltexte in den Infopunkten** (`shared/rules-help.json` deutsch, `shared/rules-help.en.json` englisch): gekürzte Bearbeitungen. *This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.* Die Texte wurden übersetzt, gekürzt und um Hinweise zur Bedienung der App ergänzt. Die Zustände „Brennt“ und „Blutend“ stammen nicht aus dem SRD.
 - **Regeldaten für Charakter-Assistent und Bogen** (`shared/srd52.json`): *This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.* Die Daten wurden für die App umgebaut (kompakte Struktur, zusammengefügte Silbentrennungen); die deutschen Namen von Klassen, Spezies, Hintergründen und Attributen sind eigene Übersetzungen, die Regeltexte bleiben englisch. Die strukturierten Daten stammen aus [5e-database](https://github.com/5e-bits/5e-database) (MIT License, Copyright (c) 2018-2020 Adrian Padua, Christopher Ward); neu erzeugen mit `node tools/build-srd.mjs <pfad>/src/2024/en`.
+- **Regeldaten der 2014er Regeln** (`shared/srd51.json`): *This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.* Umgebaut wie oben, ebenfalls aus [5e-database](https://github.com/5e-bits/5e-database) (MIT); neu erzeugen mit `node tools/build-srd51.mjs <pfad>/src/2014/en`.
 - Die **Charakterbogen-Ansicht** ist ein eigenes Design im üblichen Aufbau eines Charakterbogens (Attribute links, Kampfwerte in der Mitte, Merkmale rechts, Zauber darunter). Das offizielle Bogen-Layout von Wizards of the Coast gehört nicht zum SRD und wird nicht nachgebaut.
 - Kompatibel mit der fünften Edition („5E compatible“). Ohne Verbindung zu Wizards of the Coast; „Dungeons & Dragons“ und „D&D“ sind Marken von Wizards of the Coast.

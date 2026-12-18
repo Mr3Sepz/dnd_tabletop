@@ -8,6 +8,7 @@ import { GLOSSARY } from './glossary.js';
 import {
   loadSrd, rulesDb, nameOf, featuresAt, classLevel, isAsiFeature, isSubclassFeature, isExpertise, isFightingStyle, isEpicBoon,
   maxSpellLevel, classSpells, COUNTER_KEYS, EXTRA_LABEL, armorClass, hitPoints, ABILITY_LABEL, ABILITY_SHORT, CASTER_LABEL, resolveFeature,
+  RULESETS, preparedCount,
 } from './rules.js';
 
 const AB = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -69,28 +70,46 @@ export class Builder {
    * opts: { character, state, onPatch(patch) → Promise, mode: 'create' | 'levelup' }
    */
   static async open(opts) {
-    let srd;
-    try { srd = await loadSrd(); } catch { toast('Regeldaten konnten nicht geladen werden', 'error'); return; }
-    const b = new Builder(opts, rulesDb(srd, opts.state.homebrew || {}));
+    // Erstellen fragt zuerst nach dem Regelwerk; der Aufstieg nimmt das des Charakters
+    const rules = opts.mode === 'create' ? null : ((opts.character.build || {}).rules || 'srd52');
+    let db = null;
+    if (rules) {
+      try { db = rulesDb(await loadSrd(rules), opts.state.homebrew || {}); } catch { toast('Regeldaten konnten nicht geladen werden', 'error'); return; }
+    }
+    const b = new Builder(opts, db, rules);
     b.show();
   }
 
-  constructor(opts, db) {
+  /** Regelwerk wählen (nur beim Erstellen): Daten laden, bisherige Wahl zurücksetzen. */
+  async setRules(rules) {
+    try { this.db = rulesDb(await loadSrd(rules), this.opts.state.homebrew || {}); } catch { toast('Regeldaten konnten nicht geladen werden', 'error'); return; }
+    if (this.rules !== rules) Object.assign(this.w, { classId: '', speciesId: '', lineageId: '', backgroundId: '', subclassId: '', skills: [], speciesSkills: [], expertise: [], originFeat: '', fightingStyle: '', cantrips: [], prepared: [], raceChoice: [], equip: {}, armorInit: false });
+    this.rules = rules;
+    this.update();
+  }
+
+  get is2014() { return this.rules === 'srd51'; }
+  /** 2014 heißt die Spezies „Volk“. */
+  get speciesLabel() { return this.is2014 ? 'Volk' : 'Spezies'; }
+
+  constructor(opts, db, rules) {
     this.opts = opts;
     this.db = db;
+    this.rules = rules;
     this.c = opts.character;
     const old = this.c.build || {};
     this.mode = opts.mode;
+    this.prevRules = old.rules || '';
     if (this.mode === 'create') {
       this.w = {
         name: this.c.name || '', classId: old.classId || '', speciesId: old.speciesId || '', lineageId: old.lineageId || '', backgroundId: old.backgroundId || '',
         customClass: '', customSpecies: '', customBackground: '',
         method: 'standard', assign: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 }, points: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 },
         manual: { ...this.c.abilities }, bgMode: '21', bgPlus2: '', bgPlus1: '', bgPlus111: [],
-        skills: [], speciesSkills: [], expertise: [], originFeat: '', fightingStyle: '', size: '',
-        cantrips: [], prepared: [], equipClass: 'A', equipBg: 'A', armorId: '', shield: false,
+        skills: [], speciesSkills: [], expertise: [], originFeat: '', fightingStyle: '', size: '', subclassId: '', raceChoice: [],
+        cantrips: [], prepared: [], equip: {}, armorId: '', shield: false,
       };
-      this.steps = ['basis', 'attribute', 'fertigkeiten', 'zauber', 'ausruestung', 'fertig'];
+      this.steps = ['regeln', 'basis', 'attribute', 'fertigkeiten', 'zauber', 'ausruestung', 'fertig'];
     } else {
       this.w = { hpMode: 'avg', hpRoll: 0, subclassId: '', asiMode: 'asi', asi2: '', asi1a: '', asi1b: '', featId: '', expertise: [], fightingStyle: '', cantrips: [], prepared: [] };
       this.steps = ['aufstieg'];
@@ -112,6 +131,7 @@ export class Builder {
   /** Zauber-Schritt nur, wenn die Klasse auf Stufe 1 zaubert. */
   activeSteps() {
     if (this.mode !== 'create') return this.steps;
+    if (!this.db) return this.steps;
     const lv = classLevel(this.cls, 1);
     return this.steps.filter((s) => s !== 'zauber' || (lv && (lv.cantrips || (lv.slots && lv.slots[0]))));
   }
@@ -119,7 +139,7 @@ export class Builder {
   render() {
     const steps = this.activeSteps();
     const cur = steps[Math.min(this.step, steps.length - 1)];
-    const titles = { basis: 'Klasse, Spezies, Hintergrund', attribute: 'Attributswerte', fertigkeiten: 'Fertigkeiten und Talente', zauber: 'Zauber', ausruestung: 'Ausrüstung und Rüstung', fertig: 'Zusammenfassung', aufstieg: 'Stufenaufstieg' };
+    const titles = { regeln: 'Regelwerk', basis: `Klasse, ${this.speciesLabel}, Hintergrund`, attribute: 'Attributswerte', fertigkeiten: 'Fertigkeiten und Talente', zauber: 'Zauber', ausruestung: 'Ausrüstung und Rüstung', fertig: 'Zusammenfassung', aufstieg: 'Stufenaufstieg' };
     const body = this[`step_${cur}`]();
     const problem = this.problem(cur);
     const last = this.step >= steps.length - 1;
@@ -151,33 +171,53 @@ export class Builder {
     const base = w.method === 'standard' ? w.assign : w.method === 'points' ? w.points : w.manual;
     const out = {};
     for (const k of AB) out[k] = Number(base[k]) || 10;
-    for (const [k, v] of Object.entries(this.bgBonus())) out[k] = Math.min(20, out[k] + v);
+    for (const [k, v] of Object.entries(this.bonus())) out[k] = Math.min(20, out[k] + v);
     return out;
   }
+  /** Attributsboni: 2014 durch Volk und Untervolk (Halbelf: zwei frei), 2024 durch den Hintergrund. */
+  bonus() {
+    if (!this.is2014) return this.bgBonus();
+    const sp = this.species;
+    if (!sp || !sp.abilityBonuses) return this.bgBonus(); // eigenes/Homebrew-Volk: +2/+1 frei
+    const out = { ...sp.abilityBonuses };
+    const lin = sp.lineages.find((l) => l.id === this.w.lineageId);
+    if (lin && lin.abilityBonuses) for (const [k, v] of Object.entries(lin.abilityBonuses)) out[k] = (out[k] || 0) + v;
+    if (sp.abilityChoice) for (const k of this.w.raceChoice) out[k] = (out[k] || 0) + sp.abilityChoice.amount;
+    return out;
+  }
+  /** 2014 mit SRD-Volk: feste Boni statt Hintergrund-Bonus. */
+  racialFixed() { return this.is2014 && this.species && this.species.abilityBonuses; }
   bgBonus() {
     const w = this.w; const bonus = {};
     if (w.bgMode === '21') { if (w.bgPlus2) bonus[w.bgPlus2] = 2; if (w.bgPlus1 && w.bgPlus1 !== w.bgPlus2) bonus[w.bgPlus1] = (bonus[w.bgPlus1] || 0) + 1; }
     else for (const k of w.bgPlus111) bonus[k] = 1;
     return bonus;
   }
-  bgAbilities() { const bg = this.background; return bg && bg.abilities && bg.abilities.length ? bg.abilities : AB; }
+  bgAbilities() { const bg = this.background; return !this.is2014 && bg && bg.abilities && bg.abilities.length ? bg.abilities : AB; }
   pointsLeft() { return 27 - AB.reduce((n, k) => n + POINT_COST[this.w.points[k]], 0); }
 
   problem(step) {
     const w = this.w;
     if (this.mode === 'create') {
+      if (step === 'regeln') return this.db && this.rules ? '' : 'Bitte ein Regelwerk wählen.';
       if (step === 'basis') {
         if (!w.name.trim()) return 'Bitte einen Namen eingeben.';
         if (!w.classId && !w.customClass.trim()) return 'Bitte eine Klasse wählen.';
         if (!w.speciesId && !w.customSpecies.trim()) return 'Bitte eine Spezies wählen.';
         if (this.species && this.species.lineages.length && !w.lineageId) return 'Bitte eine Abstammung wählen.';
         if (!w.backgroundId && !w.customBackground.trim()) return 'Bitte einen Hintergrund wählen.';
+        if (this.cls && this.cls.subclassLevel === 1 && this.db.subclasses.some((x) => x.class === this.cls.id) && !w.subclassId) return 'Bitte eine Unterklasse wählen.';
       }
       if (step === 'attribute') {
         if (w.method === 'standard' && [...Object.values(w.assign)].sort((a, b) => b - a).join() !== STANDARD.join()) return 'Jeder Wert der Standardreihe nur einmal.';
         if (w.method === 'points' && this.pointsLeft() < 0) return 'Zu viele Punkte ausgegeben.';
-        if (w.bgMode === '21' && (!w.bgPlus2 || !w.bgPlus1 || w.bgPlus2 === w.bgPlus1)) return 'Hintergrund: +2 und +1 auf zwei verschiedene Attribute.';
-        if (w.bgMode === '111' && w.bgPlus111.length !== 3) return 'Hintergrund: drei Attribute mit je +1 wählen.';
+        if (this.racialFixed()) {
+          const ch = this.species.abilityChoice;
+          if (ch && w.raceChoice.length !== ch.choose) return `${this.speciesLabel}: ${ch.choose} Attribute mit je +${ch.amount} wählen.`;
+        } else {
+          if (w.bgMode === '21' && (!w.bgPlus2 || !w.bgPlus1 || w.bgPlus2 === w.bgPlus1)) return 'Bonus: +2 und +1 auf zwei verschiedene Attribute.';
+          if (w.bgMode === '111' && w.bgPlus111.length !== 3) return 'Bonus: drei Attribute mit je +1 wählen.';
+        }
       }
       if (step === 'fertigkeiten') {
         const cls = this.cls;
@@ -191,7 +231,7 @@ export class Builder {
       if (step === 'zauber') {
         const lv = classLevel(this.cls, 1);
         if (lv && w.cantrips.length > (lv.cantrips || 0)) return 'Zu viele Zaubertricks.';
-        if (lv && w.prepared.length > (lv.prepared || 0)) return 'Zu viele vorbereitete Zauber.';
+        if (lv && w.prepared.length > preparedCount(this.cls, 1, this.abilities())) return 'Zu viele Zauber.';
       }
       return '';
     }
@@ -199,7 +239,7 @@ export class Builder {
     const lvl = (this.c.level || 1) + 1;
     if (lvl > 20) return 'Stufe 20 ist das Maximum.';
     const feats = featuresAt(this.db, this.cls, null, lvl);
-    if (feats.some(isSubclassFeature) && !w.subclassId) return 'Bitte eine Unterklasse wählen.';
+    if (this.subclassDue(lvl) && !w.subclassId) return 'Bitte eine Unterklasse wählen.';
     if (feats.some((f) => isAsiFeature(f) || isEpicBoon(f))) {
       if (w.asiMode === 'asi' && !w.asi2 && !(w.asi1a && w.asi1b && w.asi1a !== w.asi1b)) return 'Attribute erhöhen: +2 auf eines oder +1 auf zwei verschiedene.';
       if (w.asiMode === 'feat' && !w.featId) return 'Bitte ein Talent wählen.';
@@ -210,6 +250,29 @@ export class Builder {
   }
 
   levelOneHas(test) { return featuresAt(this.db, this.cls, null, 1).some(test); }
+
+  /** Kommt auf dieser Stufe die Unterklasse (und gibt es welche)? */
+  subclassDue(lvl) {
+    const cls = this.cls;
+    if (!cls || (this.c.build || {}).subclassId) return false;
+    if (!this.db.subclasses.some((x) => x.class === cls.id)) return false;
+    return lvl === cls.subclassLevel || featuresAt(this.db, cls, null, lvl).some(isSubclassFeature);
+  }
+
+  // ---------------------------------------------------------------- Schritt: Regelwerk
+
+  step_regeln() {
+    const opt = (key, title, text) => h(`button.rules-choice${this.rules === key ? '.active' : ''}`, { type: 'button', dataset: { rules: key }, 'aria-pressed': String(this.rules === key), onclick: () => this.setRules(key) },
+      h('b', {}, title), h('span.hint', {}, RULESETS[key].doc), h('span', {}, text));
+    return [
+      h('p', {}, 'Mit welchen Regeln spielt ihr? Frag im Zweifel deinen DM.'),
+      h('div.rules-choices', {},
+        opt('srd52', 'Regeln von 2024', 'Die aktuellen Regeln. Attributsboni kommen vom Hintergrund, jeder Hintergrund bringt ein Talent mit, alle Klassen wählen die Unterklasse auf Stufe 3. Frei verfügbar: 12 Klassen, 9 Spezies, 4 Hintergründe, 17 Talente, 339 Zauber.'),
+        opt('srd51', 'Regeln von 2014', 'Die bisherigen Regeln. Attributsboni kommen vom Volk (z. B. Zwerg +2 Konstitution), Kleriker, Zauberer und Hexenmeister wählen ihre Unterklasse schon auf Stufe 1. Frei verfügbar: 12 Klassen, 9 Völker mit Untervölkern, 1 Hintergrund, 1 Talent, 319 Zauber.')),
+      this.prevRules && this.prevRules !== this.rules && this.rules ? h('p.tip', {}, `Dieser Charakter wurde bisher nach den ${RULESETS[this.prevRules].label} gebaut.`) : null,
+      h('p.hint', {}, 'Beide Regelwerke sind frei lizenziert (CC BY 4.0) und enthalten nur einen Teil der Bücher. Was fehlt, kann der DM als Homebrew anlegen; es steht in beiden Regelwerken zur Wahl.'),
+    ];
+  }
 
   // ---------------------------------------------------------------- Schritte: Erstellen
 
@@ -235,11 +298,13 @@ export class Builder {
           h('span', {}, CASTER_LABEL[cls.caster] || '')),
         h('p.hint', { 'data-raw': '' }, `Übung: ${cls.profs.join(', ')}`),
         ...featuresAt(db, cls, null, 1).map((f) => ruleText(`Stufe 1: ${f.name}`, f.text))) : null,
-      sel('Spezies', w.speciesId || (w.customSpecies ? '__custom' : ''), db.species, (v) => { w.speciesId = v === '__custom' ? '' : v; w.lineageId = ''; w.speciesSkills = []; w.originFeat = ''; if (v === '__custom') w.customSpecies = w.customSpecies || ' '; else w.customSpecies = ''; this.update(); },
+      cls && cls.subclassLevel === 1 ? this.subclassPicker(cls) : null,
+      sel(this.speciesLabel, w.speciesId || (w.customSpecies ? '__custom' : ''), db.species, (v) => { w.speciesId = v === '__custom' ? '' : v; w.lineageId = ''; w.speciesSkills = []; w.originFeat = ''; w.raceChoice = []; if (v === '__custom') w.customSpecies = w.customSpecies || ' '; else w.customSpecies = ''; this.update(); },
         { get: () => w.customSpecies.trim(), set: (v) => { w.customSpecies = v; } }),
       sp ? h('div.builder-card', {},
         h('div.facts', {}, h('span', {}, `Größe: ${sp.size}`), h('span', {}, `Bewegung: ${sp.speed} ft (${Math.round(sp.speed * 0.3 * 10) / 10} m)`)),
-        sp.lineages.length ? h('label.field', {}, h('span', {}, 'Abstammung'), h('select', { onchange: (e) => { w.lineageId = e.target.value; this.update(); } },
+        sp.abilityBonuses ? h('div.facts', {}, h('span', {}, `Attributsboni: ${Object.entries(sp.abilityBonuses).map(([k, v]) => `${ABILITY_LABEL[k]} +${v}`).join(', ')}${sp.abilityChoice ? `, dazu ${sp.abilityChoice.choose}× +${sp.abilityChoice.amount} nach Wahl` : ''}`)) : null,
+        sp.lineages.length ? h('label.field', {}, h('span', {}, this.is2014 ? 'Untervolk' : 'Abstammung'), h('select', { onchange: (e) => { w.lineageId = e.target.value; this.update(); } },
           h('option', { value: '' }, '– wählen –'), ...sp.lineages.map((l) => h('option', { value: l.id, selected: l.id === w.lineageId }, l.name)))) : null,
         /or/i.test(sp.size) ? h('label.field', {}, h('span', {}, 'Größe'), h('select', { onchange: (e) => { w.size = e.target.value; } },
           ...['Medium', 'Small'].map((s) => h('option', { value: s, selected: (w.size || 'Medium') === s }, s)))) : null,
@@ -248,11 +313,23 @@ export class Builder {
         { get: () => w.customBackground.trim(), set: (v) => { w.customBackground = v; } }),
       bg ? h('div.builder-card', {},
         h('div.facts', {},
-          h('span', {}, `Attribute: ${bg.abilities.map((k) => ABILITY_LABEL[k]).join(', ')}`),
+          bg.abilities.length ? h('span', {}, `Attribute: ${bg.abilities.map((k) => ABILITY_LABEL[k]).join(', ')}`) : null,
           h('span', {}, `Fertigkeiten: ${bg.skills.map(skillLabel).join(', ')}`),
           bg.tool ? h('span', { 'data-raw': '' }, `Werkzeug: ${bg.tool}`) : null),
-        this.featBlock(bg.feat, bg.featNote)) : null,
+        this.featBlock(bg.feat, bg.featNote),
+        bg.feature ? ruleText(`Merkmal: ${bg.feature.name}`, bg.feature.text) : null) : null,
     ];
+  }
+
+  /** Unterklasse wählen (2014 bei manchen Klassen schon auf Stufe 1, sonst beim Aufstieg). */
+  subclassPicker(cls) {
+    const w = this.w;
+    const subs = this.db.subclasses.filter((s) => s.class === cls.id);
+    return h('div', {}, h('h4', {}, 'Unterklasse wählen'),
+      subs.length ? h('div.choice-list', {}, ...subs.map((s) => h('label.radio.choice', {},
+        h('input', { type: 'radio', name: 'subclass', checked: w.subclassId === s.id, onchange: () => { w.subclassId = s.id; this.update(); } }),
+        h('span', {}, h('b', { 'data-raw': '' }, `${s.name}${s.homebrew ? ' · Homebrew' : ''}`), s.summary ? h('span.hint', { 'data-raw': '' }, ` – ${s.summary}`) : null),
+        ruleText('Mehr', [s.text, ...(s.features || []).filter((f) => Number(f.level) <= Math.max(cls.subclassLevel, (this.c.level || 1) + (this.mode === 'create' ? 0 : 1))).map((f) => `**${f.name}** (Stufe ${f.level}). ${f.text}`)].filter(Boolean).join('\n'))))) : h('p.hint', {}, 'Für diese Klasse gibt es keine Unterklasse in den Regeldaten. Der DM kann eine als Homebrew anlegen.'));
   }
 
   speciesTraits() {
@@ -295,25 +372,43 @@ export class Builder {
       cls ? h('p.tip', {}, `Tipp: Als ${nameOf(cls)} brauchst du vor allem ${cls.primary.map((k) => ABILITY_LABEL[k]).join(' oder ')}. Gib dort den höchsten Wert hin, danach Konstitution (mehr Trefferpunkte).`) : null,
       h('div.row.wrap', {}, method('standard', 'Standardreihe'), method('points', 'Punktekauf'), method('manual', 'Eigene Werte')),
       h('div.ab-table', {}, ...table),
-      h('h4', {}, 'Bonus durch den Hintergrund'),
+      ...(this.racialFixed() ? this.racialBonusBlock() : [
+      h('h4', {}, this.is2014 ? `Bonus durch das ${this.speciesLabel} (frei verteilen)` : 'Bonus durch den Hintergrund'),
       h('div.row.wrap', {},
         h(`button.small${w.bgMode === '21' ? '.primary' : ''}`, { type: 'button', onclick: () => { w.bgMode = '21'; this.update(); } }, '+2 und +1'),
         h(`button.small${w.bgMode === '111' ? '.primary' : ''}`, { type: 'button', onclick: () => { w.bgMode = '111'; this.update(); } }, '+1, +1, +1')),
       w.bgMode === '21'
         ? h('div.row.wrap', {}, h('label.field', {}, h('span', {}, '+2'), pick(w.bgPlus2, (v) => { w.bgPlus2 = v; })), h('label.field', {}, h('span', {}, '+1'), pick(w.bgPlus1, (v) => { w.bgPlus1 = v; }, w.bgPlus2)))
-        : h('div.row.wrap', {}, ...bgAb.map((k) => h('label.check', {}, h('input', { type: 'checkbox', checked: w.bgPlus111.includes(k), onchange: (e) => { w.bgPlus111 = e.target.checked ? [...w.bgPlus111, k] : w.bgPlus111.filter((x) => x !== k); this.update(); } }), ABILITY_LABEL[k]))),
+        : h('div.row.wrap', {}, ...bgAb.map((k) => h('label.check', {}, h('input', { type: 'checkbox', checked: w.bgPlus111.includes(k), onchange: (e) => { w.bgPlus111 = e.target.checked ? [...w.bgPlus111, k] : w.bgPlus111.filter((x) => x !== k); this.update(); } }), ABILITY_LABEL[k])))]),
       h('div.ab-result', {}, ...AB.map((k) => h('div.ab-box', {}, h('span.ab-short', {}, ABILITY_SHORT[k]), h('b', {}, signed(mod(final[k]))), h('span.ab-score', {}, String(final[k]))))),
     ];
   }
 
-  /** Fertigkeiten, die schon feststehen (Hintergrund). */
-  fixedSkills() { return this.background ? this.background.skills : []; }
+  /** 2014: feste Attributsboni des Volks, beim Halbelf zwei weitere nach Wahl. */
+  racialBonusBlock() {
+    const w = this.w; const sp = this.species;
+    const lin = sp.lineages.find((l) => l.id === w.lineageId);
+    const list = [...Object.entries(sp.abilityBonuses), ...(lin && lin.abilityBonuses ? Object.entries(lin.abilityBonuses) : [])];
+    const ch = sp.abilityChoice;
+    return [
+      h('h4', {}, `Bonus durch das ${this.speciesLabel}`),
+      h('p', { 'data-raw': '' }, list.map(([k, v]) => `${ABILITY_LABEL[k]} +${v}`).join(', ')),
+      ch ? h('div', {}, h('p.hint', {}, `Dazu ${ch.choose} Attribute mit je +${ch.amount}:`), h('div.row.wrap', {}, ...ch.from.map((k) => {
+        const on = w.raceChoice.includes(k);
+        return h('label.check', {}, h('input', { type: 'checkbox', checked: on, disabled: !on && w.raceChoice.length >= ch.choose,
+          onchange: (e) => { w.raceChoice = e.target.checked ? [...w.raceChoice, k] : w.raceChoice.filter((x) => x !== k); this.update(); } }), ABILITY_LABEL[k]);
+      }))) : null,
+    ];
+  }
+
+  /** Fertigkeiten, die schon feststehen (Hintergrund, 2014 auch das Volk, z. B. Elf: Wahrnehmung). */
+  fixedSkills() { return [...new Set([...(this.background ? this.background.skills : []), ...(this.species && this.species.skills ? this.species.skills : [])])]; }
 
   step_fertigkeiten() {
     const w = this.w; const cls = this.cls; const sp = this.species; const db = this.db;
     const fixed = this.fixedSkills();
     const out = [];
-    if (fixed.length) out.push(h('p', {}, h('b', {}, 'Vom Hintergrund: '), fixed.map(skillLabel).join(', ')));
+    if (fixed.length) out.push(h('p', {}, h('b', {}, this.species && this.species.skills ? `Von Hintergrund und ${this.speciesLabel}: ` : 'Vom Hintergrund: '), fixed.map(skillLabel).join(', ')));
     if (cls) {
       out.push(h('h4', {}, `Klasse: ${cls.skillChoose} Fertigkeit(en) wählen`),
         h('div.check-grid', {}, ...cls.skillFrom.map((k) => {
@@ -325,7 +420,7 @@ export class Builder {
     }
     const sc = sp && sp.choices && sp.choices.skills;
     if (sc) {
-      out.push(h('h4', {}, `Spezies: ${sc.choose} Fertigkeit wählen`),
+      out.push(h('h4', {}, `${this.speciesLabel}: ${sc.choose} Fertigkeit(en) wählen`),
         h('div.check-grid', {}, ...sc.from.map((k) => {
           const have = fixed.includes(k) || w.skills.includes(k);
           const on = w.speciesSkills.includes(k);
@@ -363,10 +458,14 @@ export class Builder {
       })) : h('p.hint', {}, 'Erst Fertigkeiten wählen.'));
   }
 
-  stylePicker() {
+  stylePicker(level = 1) {
     const w = this.w;
-    const list = this.db.feats.filter((f) => f.type === 'fighting-style');
-    const f = this.db.byFeat.get(w.fightingStyle);
+    const feature = featuresAt(this.db, this.cls, null, level).find((f) => isFightingStyle(f) && f.ref && this.db.features[f.ref] && this.db.features[f.ref].options);
+    const list = feature
+      ? this.db.features[feature.ref].options.map((id) => ({ id, name: (this.db.features[id] || { name: id }).name.replace(/^Fighting Style: /, ''), text: (this.db.features[id] || {}).text || '' }))
+      : this.db.feats.filter((f) => f.type === 'fighting-style');
+    this.styleList = list;
+    const f = list.find((x) => x.id === w.fightingStyle);
     return h('div', {}, h('h4', {}, 'Kampfstil'), h('select', { onchange: (e) => { w.fightingStyle = e.target.value; this.update(); } },
       h('option', { value: '' }, '– wählen –'), ...list.map((x) => h('option', { value: x.id, selected: x.id === w.fightingStyle }, x.name))),
     f ? ruleText(f.name, f.text, true) : null);
@@ -388,7 +487,7 @@ export class Builder {
       }));
     const out = [];
     if (newCantrips > 0) out.push(group('Zaubertricks', list.filter((s) => s.level === 0), 'cantrips', newCantrips));
-    if (newPrepared > 0) out.push(group(`Vorbereitete Zauber bis Grad ${maxLvl}`, list.filter((s) => s.level > 0), 'prepared', newPrepared));
+    if (newPrepared > 0) out.push(group(`${cls.prepares || !this.is2014 ? 'Vorbereitete' : 'Bekannte'} Zauber bis Grad ${maxLvl}`, list.filter((s) => s.level > 0), 'prepared', newPrepared));
     if (!out.length) out.push(h('p.hint', {}, 'Auf dieser Stufe kommen keine neuen Zauber dazu. Vorbereitete Zauber tauschen geht nach einer langen Rast im Reiter „Angriffe“.'));
     return out;
   }
@@ -398,7 +497,8 @@ export class Builder {
     const lv = classLevel(cls, 1);
     return [
       h('p.hint', {}, 'K = Konzentration, R = Ritual. Antippen zeigt den Regeltext. Du kannst auch weniger wählen und den Rest später eintragen.'),
-      ...this.spellPicker(cls, 1, lv.cantrips || 0, lv.prepared || 0),
+      cls.prepares ? h('p.tip', {}, `Als ${nameOf(cls)} bereitest du ${preparedCount(cls, 1, this.abilities())} Zauber vor (Stufe + ${ABILITY_LABEL[cls.spellAbility]}-Modifikator) und kannst sie nach jeder langen Rast tauschen.`) : null,
+      ...this.spellPicker(cls, 1, lv.cantrips || 0, preparedCount(cls, 1, this.abilities())),
     ];
   }
 
@@ -414,16 +514,18 @@ export class Builder {
     const options = (title, desc, key) => {
       const opts = equipmentOptions(desc);
       if (!opts.length) return null;
-      return h('div', {}, h('h4', {}, title), ...opts.map((o) => h('label.radio', {},
-        h('input', { type: 'radio', name: key, checked: w[key] === o.key, onchange: () => { w[key] = o.key; this.autoArmor(); this.update(); } }),
+      return h('div.equip-group', {}, title ? h('h4', {}, title) : null, ...opts.map((o) => h('label.radio', {},
+        h('input', { type: 'radio', name: key, checked: (w.equip[key] || 'A') === o.key, onchange: () => { w.equip[key] = o.key; this.autoArmor(); this.update(); } }),
         h('span', { 'data-raw': '' }, `${o.key}: ${o.text}`))));
     };
     const ab = this.abilities();
     const ac = armorClass(this.db, { classId: w.classId, armorId: w.armorId, shield: w.shield }, ab);
     const armor = this.allowedArmor();
+    const groups = this.equipGroups();
     return [
-      cls ? options('Startausrüstung der Klasse', cls.equipment[0], 'equipClass') : null,
-      bg ? options('Startausrüstung des Hintergrunds', bg.equipment[0], 'equipBg') : null,
+      cls && cls.equipmentFixed ? h('p', { 'data-raw': '' }, h('b', {}, 'Immer dabei: '), cls.equipmentFixed) : null,
+      ...groups.map((g, i) => options(i === 0 || groups[i - 1].from !== g.from ? g.title : '', g.desc, g.key)),
+      bg && bg.equipmentFixed ? h('p', { 'data-raw': '' }, h('b', {}, 'Vom Hintergrund: '), bg.equipmentFixed) : null,
       h('h4', {}, 'Rüstung'),
       h('div.row.wrap', {},
         h('select', { onchange: (e) => { w.armorId = e.target.value; this.update(); } },
@@ -442,10 +544,18 @@ export class Builder {
     w.armorId = found.length ? found[0].id : '';
     w.shield = /\bshield\b/.test(text);
   }
+  /** Wahlgruppen der Startausrüstung: 2024 je ein Paket A/B, 2014 mehrere (a)/(b)-Wahlen. */
+  equipGroups() {
+    const cls = this.cls; const bg = this.background;
+    return [
+      ...(cls ? cls.equipment.map((desc, i) => ({ key: `c${i}`, desc, from: 'class', title: 'Startausrüstung der Klasse' })) : []),
+      ...(bg ? bg.equipment.map((desc, i) => ({ key: `b${i}`, desc, from: 'bg', title: 'Startausrüstung des Hintergrunds' })) : []),
+    ];
+  }
+  pickedText(g) { return (equipmentOptions(g.desc).find((o) => o.key === (this.w.equip[g.key] || 'A')) || { text: '' }).text; }
   equipText() {
-    const w = this.w; const cls = this.cls; const bg = this.background;
-    const pick = (desc, key) => (equipmentOptions(desc).find((o) => o.key === w[key]) || { text: '' }).text;
-    return [cls ? pick(cls.equipment[0], 'equipClass') : '', bg ? pick(bg.equipment[0], 'equipBg') : ''].filter(Boolean).join('; ');
+    const cls = this.cls; const bg = this.background;
+    return [cls && cls.equipmentFixed, ...this.equipGroups().map((g) => this.pickedText(g)), bg && bg.equipmentFixed].filter(Boolean).join('; ');
   }
 
   /** Alles berechnen, was beim Übernehmen in den Bogen geschrieben wird. */
@@ -454,13 +564,14 @@ export class Builder {
     const abilities = this.abilities();
     const lin = sp ? sp.lineages.find((l) => l.id === w.lineageId) : null;
     const prof = 2;
+    const sub = this.db.bySubclass.get(w.subclassId);
     const build = {
-      v: 1, rules: 'srd52',
+      v: 1, rules: this.rules,
       classId: cls ? cls.id : '', className: cls ? cls.name : w.customClass.trim(),
       speciesId: sp ? sp.id : '', speciesName: sp ? sp.name : w.customSpecies.trim(), lineageId: lin ? lin.id : '', lineageName: lin ? lin.name : '',
       backgroundId: bg ? bg.id : '', backgroundName: bg ? bg.name : w.customBackground.trim(),
-      subclassId: '', hitDie: cls ? cls.hitDie : 8,
-      method: w.method, bgBonus: this.bgBonus(), hpRolls: [],
+      subclassId: sub ? sub.id : '', subclassName: sub ? sub.name : '', hitDie: cls ? cls.hitDie : 8,
+      method: w.method, bgBonus: this.bonus(), hpRolls: [],
       feats: [
         ...(bg && bg.feat ? [{ id: bg.feat, level: 1, source: 'background', note: bg.featNote || '' }] : []),
         ...(w.originFeat ? [{ id: w.originFeat, level: 1, source: 'species' }] : []),
@@ -476,13 +587,12 @@ export class Builder {
     const saveProf = Object.fromEntries(AB.map((k) => [k, !!(cls && cls.saves.includes(k))]));
     const hp = cls ? hitPoints(db, build, 1, abilities) : this.c.hp.max;
     const lv = classLevel(cls, 1);
-    const slots = Array.from({ length: 9 }, (_, i) => ({ level: i + 1, max: lv && lv.slots ? lv.slots[i] : 0, used: 0 }));
+    const slots = Array.from({ length: 9 }, (_, i) => ({ level: i + 1, max: lv && lv.slots ? lv.slots[i] : 0, used: 0, marks: [] }));
     const sAb = cls && cls.spellAbility ? mod(abilities[cls.spellAbility]) : 0;
     const spells = [...w.cantrips, ...w.prepared].map((id) => spellEntry(db.bySpell.get(id), sAb, prof));
     const equip = this.equipText();
     const weapons = weaponsIn(db, equip).map((x) => weaponEntry(x, abilities, prof));
-    const gold = (cls ? goldIn((equipmentOptions(cls.equipment[0]).find((o) => o.key === w.equipClass) || {}).text) : 0)
-      + (bg ? goldIn((equipmentOptions(bg.equipment[0]).find((o) => o.key === w.equipBg) || {}).text) : 0);
+    const gold = this.equipGroups().reduce((n, g) => n + goldIn(this.pickedText(g)), 0);
     const ac = cls ? armorClass(db, build, abilities) : null;
     const stats = this.withStats(ac, build.speed);
     const patch = {
@@ -524,7 +634,7 @@ export class Builder {
     const p = this.createPatch();
     const db = this.db; const cls = this.cls;
     const ab = p.abilities;
-    const feats = featuresAt(db, cls, null, 1);
+    const feats = featuresAt(db, cls, db.bySubclass.get(this.w.subclassId), 1).filter((f) => !(isSubclassFeature(f) && this.w.subclassId));
     const traits = this.speciesTraits();
     return [
       h('div.ab-result', {}, ...AB.map((k) => h('div.ab-box', {}, h('span.ab-short', {}, ABILITY_SHORT[k]), h('b', {}, signed(mod(ab[k]))), h('span.ab-score', {}, String(ab[k]))))),
@@ -540,9 +650,10 @@ export class Builder {
       p.weapons.length ? h('p', { 'data-raw': '' }, h('b', {}, 'Waffen: '), p.weapons.map((x) => `${x.name} ${x.attack} (${x.damage})`).join(' · ')) : null,
       p.counters.length ? h('p', { 'data-raw': '' }, h('b', {}, 'Zähler: '), p.counters.map((x) => `${x.name} ${x.max}`).join(' · ')) : null,
       h('h4', {}, 'Merkmale'),
-      ...feats.map((f) => ruleText(`${f.name} (Klasse)`, f.text)),
+      ...feats.map((f) => ruleText(`${f.name} (${f.source === 'subclass' ? 'Unterklasse' : 'Klasse'})`, f.text)),
+      this.background && this.background.feature ? ruleText(`${this.background.feature.name} (Hintergrund)`, this.background.feature.text) : null,
       ...traits.map((t) => ruleText(`${t.name} (Spezies)`, t.text)),
-      ...p.build.feats.map((f) => { const x = db.byFeat.get(f.id); return x ? ruleText(`${x.name} (Talent)`, x.text) : null; }),
+      ...p.build.feats.map((f) => { const x = db.byFeat.get(f.id) || db.features[f.id]; return x ? ruleText(`${x.name} (${db.byFeat.get(f.id) ? 'Talent' : 'Klasse'})`, x.text) : null; }),
       h('p.hint', {}, 'Übernehmen überschreibt Attribute, Fertigkeiten, Trefferpunkte, Zauberplätze und RK dieses Charakters. Waffen, Inventar und Notizen kommen dazu. Alles bleibt danach von Hand änderbar.'),
     ];
   }
@@ -573,14 +684,7 @@ export class Builder {
       h('p', {}, `+${gain} Trefferpunkte (${w.hpMode === 'roll' ? w.hpRoll : avg} ${per >= 0 ? '+' : '−'} ${Math.abs(per)} aus KON${sp && sp.hpPerLevel ? ' und Spezies' : ''}) → Maximum ${c.hp.max + gain}`),
     ];
     // Unterklasse
-    if (feats.some(isSubclassFeature)) {
-      const subs = db.subclasses.filter((s) => s.class === cls.id);
-      out.push(h('h4', {}, 'Unterklasse wählen'),
-        subs.length ? h('div.choice-list', {}, ...subs.map((s) => h('label.radio.choice', {},
-          h('input', { type: 'radio', name: 'subclass', checked: w.subclassId === s.id, onchange: () => { w.subclassId = s.id; this.update(); } }),
-          h('span', {}, h('b', { 'data-raw': '' }, `${s.name}${s.homebrew ? ' · Homebrew' : ''}`), s.summary ? h('span.hint', { 'data-raw': '' }, ` – ${s.summary}`) : null),
-          ruleText('Mehr', s.text)))) : h('p.hint', {}, 'Für diese Klasse gibt es keine Unterklasse in den Regeldaten. Der DM kann eine als Homebrew anlegen.'));
-    }
+    if (this.subclassDue(lvl)) out.push(this.subclassPicker(cls));
     // Neue Merkmale
     out.push(h('h4', {}, 'Neu auf dieser Stufe'));
     const subFeats = sub ? featuresAt(db, cls, sub, lvl).filter((f) => f.source === 'subclass') : [];
@@ -607,12 +711,12 @@ export class Builder {
           h('p.hint', {}, 'Bringt das Talent selbst eine Attributserhöhung mit, trage sie danach im Reiter „Attribute“ ein.')));
     }
     if (feats.some(isExpertise)) out.push(this.expertisePicker(this.proficient()));
-    if (feats.some(isFightingStyle)) out.push(this.stylePicker());
+    if (feats.some(isFightingStyle)) out.push(this.stylePicker(lvl));
     // Zauber
     const prev = classLevel(cls, lvl - 1); const next = classLevel(cls, lvl);
-    if (next && (next.cantrips || next.prepared)) {
+    if (next && (next.cantrips || next.prepared || (next.slots && next.slots.some((n) => n > 0)))) {
       const dc = Math.max(0, (next.cantrips || 0) - (prev.cantrips || 0));
-      const dp = Math.max(0, (next.prepared || 0) - (prev.prepared || 0));
+      const dp = Math.max(0, preparedCount(cls, lvl, c.abilities) - preparedCount(cls, lvl - 1, c.abilities));
       const known = (c.spells || []).map((s) => s.ref).filter(Boolean);
       const slots = next.slots ? next.slots.map((n, i) => (n ? `Grad ${i + 1}: ${n}` : '')).filter(Boolean).join(' · ') : '';
       out.push(h('h4', {}, 'Zauber'), slots ? h('p', {}, `Zauberplätze: ${slots}`) : null, ...this.spellPicker(cls, lvl, dc, dp, known));

@@ -5,7 +5,7 @@
 
 import { h } from './util.js';
 import { SKILLS, modifier, proficiencyBonus, signed, effectiveAbilities } from './charsheet.js';
-import { loadSrd, rulesDb, nameOf, featuresAt, classLevel, resolveFeature, ABILITY_LABEL, ABILITY_SHORT, EXTRA_LABEL, COUNTER_KEYS } from './rules.js';
+import { loadSrd, rulesDb, nameOf, featuresAt, classLevel, resolveFeature, ABILITY_LABEL, ABILITY_SHORT, EXTRA_LABEL, COUNTER_KEYS, RULESETS } from './rules.js';
 
 const AB = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const skillShort = (k) => ABILITY_SHORT[(SKILLS.find((s) => s.key === k) || {}).ab] || '';
@@ -24,15 +24,27 @@ export class SheetView {
     this.opts = opts;
     this.big = null; // Overlay, wenn groß angezeigt
     this.db = null;
-    loadSrd().then((srd) => { this.srd = srd; this.refresh(); }).catch(() => { this.srdFailed = true; this.refresh(); });
+    this.srd = {}; // je Regelwerk, wird bei Bedarf geladen
   }
 
-  update(c) { this.c = c; this.refresh(); }
+  /** Regelwerk des Charakters (2024 oder 2014). */
+  get rules() { const r = this.c && this.c.build && this.c.build.rules; return RULESETS[r] ? r : 'srd52'; }
+
+  update(c) {
+    this.c = c;
+    const r = this.rules;
+    if (!this.srd[r] && !this.loading) {
+      this.loading = r;
+      loadSrd(r).then((d) => { this.srd[r] = d; this.loading = null; this.refresh(); }).catch(() => { this.srdFailed = true; this.loading = null; this.refresh(); });
+    }
+    this.refresh();
+  }
 
   refresh() {
     if (!this.c) return;
     const st = this.opts.getState();
-    this.db = this.srd ? rulesDb(this.srd, st.homebrew || {}) : null;
+    const srd = this.srd[this.rules];
+    this.db = srd ? rulesDb(srd, st.homebrew || {}) : null;
     const keep = this.container.querySelector('.csv-scroll')?.scrollTop;
     this.container.replaceChildren(this.render(false));
     if (keep) { const s = this.container.querySelector('.csv-scroll'); if (s) s.scrollTop = keep; }
@@ -79,7 +91,7 @@ export class SheetView {
       h('div.csv-name', {},
         h('b', { 'data-raw': '' }, c.name),
         h('span', { 'data-raw': '' }, [cls ? nameOf(cls) : b.className, `Stufe ${lvl}`, sub ? sub.name : b.subclassName].filter(Boolean).join(' · ')),
-        h('span.hint', { 'data-raw': '' }, [species ? nameOf(species) : b.speciesName, b.lineageName, bg ? nameOf(bg) : b.backgroundName].filter(Boolean).join(' · '))),
+        h('span.hint', { 'data-raw': '' }, [species ? nameOf(species) : b.speciesName, b.lineageName, bg ? nameOf(bg) : b.backgroundName, b.rules ? `Regeln von ${RULESETS[this.rules].short}` : ''].filter(Boolean).join(' · '))),
       h('div.csv-tools', {},
         edit && this.opts.onCreate ? h('button.small', { type: 'button', onclick: () => this.opts.onCreate() }, b.classId || b.className ? 'Neu erstellen' : 'Charakter erstellen') : null,
         edit && this.opts.onLevelUp && lvl < 20 && (b.classId || b.className) ? h('button.small.primary', { type: 'button', onclick: () => this.opts.onLevelUp() }, 'Stufe aufsteigen') : null,
@@ -88,7 +100,7 @@ export class SheetView {
 
     if (!b.classId && !b.className && !big) {
       // Noch nicht erstellt: kurzer Hinweis, Bogen trotzdem anzeigen
-      head.append(h('p.tip', {}, 'Mit „Charakter erstellen“ führt dich ein Assistent Schritt für Schritt durch Klasse, Spezies, Hintergrund, Attribute, Fertigkeiten, Zauber und Ausrüstung.'));
+      head.append(h('p.tip', {}, 'Mit „Charakter erstellen“ führt dich ein Assistent Schritt für Schritt durch Regelwerk (2024 oder 2014), Klasse, Spezies, Hintergrund, Attribute, Fertigkeiten, Zauber und Ausrüstung.'));
     }
 
     // Attribute
@@ -152,7 +164,9 @@ export class SheetView {
       const lin = species.lineages.find((x) => x.id === b.lineageId);
       if (lin) for (const t of lin.traits) { const r = resolveFeature(db, t); if (r) featureList.push({ ...r, tag: 'Abstammung' }); }
     }
-    if (db) for (const f of b.feats || []) { const x = db.byFeat.get(f.id); if (x) featureList.push({ name: `${x.name}${f.note ? ` (${f.note})` : ''}`, text: x.text, tag: 'Talent' }); }
+    if (db && bg && bg.feature) featureList.push({ ...bg.feature, tag: 'Hintergrund' });
+    // Talente; 2014 auch die gewählte Option eines Merkmals (z. B. Kampfstil)
+    if (db) for (const f of b.feats || []) { const x = db.byFeat.get(f.id) || db.features[f.id]; if (x) featureList.push({ name: `${x.name}${f.note ? ` (${f.note})` : ''}`, text: x.text, tag: db.byFeat.get(f.id) ? 'Talent' : 'Klasse' }); }
     const lv = classLevel(cls, lvl);
     const extras = lv && lv.extra ? Object.entries(lv.extra).filter(([k]) => !COUNTER_KEYS[k]).map(([k, v]) => h('span.csv-chip', {}, `${EXTRA_LABEL[k] || k}: ${v}`)) : [];
     const features = h('section.csv-box.csv-features', {}, h('h4', {}, 'Merkmale und Talente'),
@@ -207,6 +221,6 @@ export class SheetView {
           h('div.csv-col.csv-col-b', {}, combat, hp, attacks, counters),
           h('div.csv-col.csv-col-c', {}, features, profs)),
         spells,
-        db && (cls || species || bg) ? h('p.csv-source', {}, 'Regeltexte: System Reference Document 5.2 von Wizards of the Coast LLC, CC BY 4.0. Deutsche Begriffe: eigene Übersetzung.') : null));
+        db && (cls || species || bg) ? h('p.csv-source', {}, `Regeltexte: ${RULESETS[this.rules].source} von Wizards of the Coast LLC, CC BY 4.0. Deutsche Begriffe: eigene Übersetzung.`) : null));
   }
 }

@@ -103,7 +103,7 @@ function toItem(kind, r, old) {
 }
 
 /** Inhalt des Unterreiters „Inhalte → Regeln“. */
-export function homebrewManager(state, { act, db, meta }) {
+export function homebrewManager(state, { act, db, metas = [] }) {
   const hb = state.homebrew || {};
   const edit = async (kind, label, x = {}) => {
     const r = await dialog({
@@ -135,7 +135,7 @@ export function homebrewManager(state, { act, db, meta }) {
     input.click();
   };
   return [
-    h('p.hint', {}, 'Der Charakter-Assistent nutzt die frei lizenzierten Regeln des System Reference Document 5.2 (2024er Regeln): 12 Klassen mit je einer Unterklasse, 9 Spezies, 4 Hintergründe, 17 Talente, 339 Zauber. Was fehlt, legst du hier als Homebrew an; es erscheint dann bei allen im Assistenten.'),
+    h('p.hint', {}, 'Der Charakter-Assistent fragt zuerst nach dem Regelwerk. Zur Wahl stehen die frei lizenzierten Regeln von 2024 (System Reference Document 5.2: 12 Klassen mit je einer Unterklasse, 9 Spezies, 4 Hintergründe, 17 Talente, 339 Zauber) und von 2014 (SRD 5.1: 12 Klassen, 9 Völker mit Untervölkern, 1 Hintergrund, 1 Talent, 319 Zauber). Was fehlt, legst du hier als Homebrew an; es erscheint bei beiden Regelwerken im Assistenten.'),
     ...KINDS.map(([kind, label]) => h('fieldset.homebrew-box', { dataset: { kind } },
       h('legend', {}, `${label} (${(hb[kind] || []).length})`),
       (hb[kind] || []).length ? h('ul.homebrew-list', {}, ...(hb[kind] || []).map((x) => h('li', {},
@@ -146,6 +146,6 @@ export function homebrewManager(state, { act, db, meta }) {
     h('div.row.wrap', {},
       h('button.small', { type: 'button', onclick: exportPack }, 'Homebrew speichern (JSON)'),
       h('button.small', { type: 'button', onclick: importPack }, 'Homebrew laden …')),
-    meta ? h('details.rule', {}, h('summary', {}, 'Lizenz der Regeltexte'), h('div.rule-text', { 'data-raw': '' }, h('p', {}, meta.attribution), h('p', {}, meta.changes))) : null,
+    metas.length ? h('details.rule', {}, h('summary', {}, 'Lizenz der Regeltexte'), h('div.rule-text', { 'data-raw': '' }, ...metas.flatMap((m) => [h('p', {}, h('b', {}, m.name), ' ', m.attribution), h('p', {}, m.changes)]))) : null,
   ];
 }

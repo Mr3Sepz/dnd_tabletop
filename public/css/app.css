@@ -871,3 +871,9 @@ details.rule > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
 .builder .ab-row > span:first-child { flex: 1; }
 .builder .ab-row select { width: 90px; }
 .builder-head, .builder-steps, .builder-foot { flex: none; }
+/* Regelwerk wählen (erster Schritt des Assistenten) */
+.rules-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 10px 0; }
+.rules-choice { display: grid; gap: 4px; text-align: left; padding: 12px 14px; border: 2px solid var(--soft-line); border-radius: 12px; background: var(--card); color: var(--ink); white-space: normal; height: auto; }
+.rules-choice b { font-size: 1.05rem; }
+.rules-choice.active { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.equip-group + .equip-group h4:empty { display: none; }

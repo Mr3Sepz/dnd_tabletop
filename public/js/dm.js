@@ -797,10 +797,16 @@ function tabContent() {
 
 // ================================================================ Unterreiter: Regeln (SRD 5.2 + Homebrew)
 
-let srdData = null;
+let srdData = null; // 2024 (für die Auswahllisten), dazu die Lizenzangaben beider Regelwerke
+let srdMetas = [];
 function tabRules() {
-  if (!srdData) loadSrd().then((d) => { srdData = d; if (tab === 'content' && contentSub === 'rules') renderPanel(true); }).catch(() => {});
-  return homebrewManager(state, { act: (a) => act(a), db: srdData ? rulesDb(srdData, state.homebrew || {}) : null, meta: srdData ? srdData.meta : null });
+  if (!srdData) {
+    Promise.all([loadSrd('srd52'), loadSrd('srd51')]).then(([d52, d51]) => {
+      srdData = d52; srdMetas = [d52.meta, d51.meta];
+      if (tab === 'content' && contentSub === 'rules') renderPanel(true);
+    }).catch(() => {});
+  }
+  return homebrewManager(state, { act: (a) => act(a), db: srdData ? rulesDb(srdData, state.homebrew || {}) : null, metas: srdMetas });
 }
 
 // ---------- Charakterbogen-Ansicht und Assistent (DM für jeden Charakter) ----------

@@ -1198,6 +1198,10 @@ try:
         step('Charakter-Assistent: Magierin mit Homebrew-Spezies erstellen, Stufe aufsteigen')
         tom.click('#tabs button[data-tab=sheetview]'); time.sleep(1.2)
         tom.locator('#sheetview button', has_text='Charakter erstellen').first.click(); time.sleep(0.8)
+        assert tom.locator('.builder-problem').inner_text() == 'Bitte ein Regelwerk wählen.'
+        shot(tom, '84a-assistent-regelwerk.png')
+        tom.click('button[data-rules=srd52]'); time.sleep(0.8)
+        tom.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
         tom.fill('.builder-body input >> nth=0', 'Borin')
         sel = lambda i: tom.locator('.builder-body > label.field select').nth(i)
         sel(0).select_option('wizard'); time.sleep(0.3)
@@ -1260,6 +1264,51 @@ try:
         dm.click('.party-card >> nth=1'); time.sleep(0.3)
         dm.locator('.sheet-head button', has_text='Bogen').first.click(); time.sleep(1.0)
         assert dm.locator('.csv.big .csv-name b').inner_text() == 'Borin'
+        dm.keyboard.press('Escape'); time.sleep(0.2)
+
+        step('Charakter-Assistent nach den Regeln von 2014: Aria als Klerikerin (Lebensdomäne), Hügelzwergin, Akolythin')
+        dm.click('.party-card >> nth=0'); time.sleep(0.3)
+        dm.locator('.sheet-head button', has_text='Bogen').first.click(); time.sleep(1.0)
+        dm.locator('.csv.big button', has_text='erstellen').first.click(); time.sleep(0.8)
+        dm.click('button[data-rules=srd51]'); time.sleep(0.8)
+        dm.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        assert dm.locator('.builder-body input >> nth=0').input_value() == 'Aria'
+        dm.locator('.builder-body > label.field select').nth(0).select_option('cleric'); time.sleep(0.3)
+        assert dm.locator('.builder-problem').count() == 1
+        dm.locator('.builder-body input[name=subclass]').first.check(); time.sleep(0.3)
+        dm.locator('.builder-body label.field:has-text("Volk") select').first.select_option('dwarf'); time.sleep(0.3)
+        dm.locator('.builder-body label.field:has-text("Untervolk") select').select_option('hill-dwarf'); time.sleep(0.3)
+        dm.locator('.builder-body label.field:has-text("Hintergrund") select').select_option('acolyte'); time.sleep(0.3)
+        assert dm.locator('.builder-problem').count() == 0, dm.locator('.builder-problem').all_inner_texts()
+        dm.locator('.builder-body').evaluate("(el) => el.scrollTop = 0"); time.sleep(0.2)
+        shot(dm, '91-assistent-2014.png')
+        dm.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        dm.locator('.builder-body .ab-row select').nth(4).select_option('15'); time.sleep(0.2)
+        assert dm.locator('.builder-problem').count() == 0, dm.locator('.builder-problem').all_inner_texts()
+        dm.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        grid = dm.locator('.builder-body .check-grid').first
+        for k in ['Geschichte', 'Heilkunde']:
+            grid.locator('label.check', has_text=k).locator('input').check(); time.sleep(0.1)
+        assert dm.locator('.builder-problem').count() == 0, dm.locator('.builder-problem').all_inner_texts()
+        dm.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        assert '4 Zauber' in dm.locator('.builder-body .tip').first.inner_text()
+        picks = dm.locator('.spell-pick')
+        for n in ['Sacred Flame', 'Guidance', 'Light']:
+            picks.nth(0).locator('label.check', has_text=n).first.locator('input').check(); time.sleep(0.1)
+        for n in ['Bless', 'Cure Wounds', 'Healing Word', 'Shield of Faith']:
+            picks.nth(1).locator('label.check', has_text=n).first.locator('input').check(); time.sleep(0.1)
+        dm.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        assert dm.locator('.equip-group').count() >= 4, 'mehrere Ausrüstungswahlen (2014)'
+        dm.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        dm.click('.builder-foot button:has-text("Übernehmen")'); time.sleep(1.0)
+        aria = dm.evaluate("window.dnd.board.state.characters.find((c) => c.name === 'Aria')")
+        assert aria['build']['rules'] == 'srd51' and aria['build']['subclassId'] == 'life', aria['build']
+        assert aria['abilities']['con'] == 15 and aria['abilities']['wis'] == 16, aria['abilities']
+        assert aria['hp']['max'] == 8 + 2 + 1, aria['hp']
+        assert len([x for x in aria['spells'] if x.get('ref')]) == 7
+        assert dm.locator('.csv.big .csv-source').inner_text().startswith('Regeltexte: System Reference Document 5.1')
+        dm.locator('.csv.big .csv-scroll').evaluate("(el) => el.scrollTop = 0"); time.sleep(0.2)
+        shot(dm, '92-bogen-2014.png')
         dm.keyboard.press('Escape'); time.sleep(0.2)
 
         step('Szenen-Reiter')

@@ -875,7 +875,6 @@
   "Charakter erstellen": "Create character",
   "Neu erstellen": "Create anew",
   "Stufe aufsteigen": "Level up",
-  "Mit „Charakter erstellen“ führt dich ein Assistent Schritt für Schritt durch Klasse, Spezies, Hintergrund, Attribute, Fertigkeiten, Zauber und Ausrüstung.": "“Create character” walks you step by step through class, species, background, ability scores, skills, spells and equipment.",
   "Rettungswürfe": "Saving Throws",
   "Fertigkeiten": "Skills",
   "Passive Wahrnehmung": "Passive Perception",
@@ -897,7 +896,6 @@
   "Angriff": "Attack",
   "Zaubertricks": "Cantrips",
   "Weitere": "Other",
-  "Regeltexte: System Reference Document 5.2 von Wizards of the Coast LLC, CC BY 4.0. Deutsche Begriffe: eigene Übersetzung.": "Rules text: System Reference Document 5.2 by Wizards of the Coast LLC, CC BY 4.0.",
   "Merkmale erscheinen hier, sobald der Charakter mit dem Assistenten erstellt ist.": "Features appear here once the character has been created with the assistant.",
   "Lädt Regeldaten …": "Loading rules …",
   "Regeldaten konnten nicht geladen werden.": "Rules data could not be loaded.",
@@ -972,9 +970,31 @@
   "Homebrew speichern (JSON)": "Save homebrew (JSON)",
   "Homebrew laden …": "Load homebrew …",
   "Lizenz der Regeltexte": "License of the rules text",
-  "Der Charakter-Assistent nutzt die frei lizenzierten Regeln des System Reference Document 5.2 (2024er Regeln): 12 Klassen mit je einer Unterklasse, 9 Spezies, 4 Hintergründe, 17 Talente, 339 Zauber. Was fehlt, legst du hier als Homebrew an; es erscheint dann bei allen im Assistenten.": "The character assistant uses the freely licensed rules of the System Reference Document 5.2 (2024 rules): 12 classes with one subclass each, 9 species, 4 backgrounds, 17 feats, 339 spells. Add what is missing here as homebrew; it then appears for everyone in the assistant.",
   "Charakterbogen groß anzeigen, mit Assistent für Erstellung und Stufenaufstieg": "Show the character sheet large, with the assistant for creation and level-up",
-  "Durchschnitt": "Average"
+  "Durchschnitt": "Average",
+  "Mit „Charakter erstellen“ führt dich ein Assistent Schritt für Schritt durch Regelwerk (2024 oder 2014), Klasse, Spezies, Hintergrund, Attribute, Fertigkeiten, Zauber und Ausrüstung.": "“Create character” walks you step by step through the rules (2024 or 2014), class, species, background, abilities, skills, spells and equipment.",
+  "Der Charakter-Assistent fragt zuerst nach dem Regelwerk. Zur Wahl stehen die frei lizenzierten Regeln von 2024 (System Reference Document 5.2: 12 Klassen mit je einer Unterklasse, 9 Spezies, 4 Hintergründe, 17 Talente, 339 Zauber) und von 2014 (SRD 5.1: 12 Klassen, 9 Völker mit Untervölkern, 1 Hintergrund, 1 Talent, 319 Zauber). Was fehlt, legst du hier als Homebrew an; es erscheint bei beiden Regelwerken im Assistenten.": "The character assistant first asks which rules to use. You can choose the freely licensed 2024 rules (System Reference Document 5.2: 12 classes with one subclass each, 9 species, 4 backgrounds, 17 feats, 339 spells) or the 2014 rules (SRD 5.1: 12 classes, 9 races with subraces, 1 background, 1 feat, 319 spells). Add whatever is missing here as homebrew; it shows up in the assistant for both rulesets.",
+  "Regelwerk": "Rules",
+  "Bitte ein Regelwerk wählen.": "Please choose a ruleset.",
+  "Mit welchen Regeln spielt ihr? Frag im Zweifel deinen DM.": "Which rules does your group play with? If in doubt, ask your DM.",
+  "Regeln von 2024": "2024 rules",
+  "Regeln von 2014": "2014 rules",
+  "Die aktuellen Regeln. Attributsboni kommen vom Hintergrund, jeder Hintergrund bringt ein Talent mit, alle Klassen wählen die Unterklasse auf Stufe 3. Frei verfügbar: 12 Klassen, 9 Spezies, 4 Hintergründe, 17 Talente, 339 Zauber.": "The current rules. Ability bonuses come from the background, every background grants a feat, all classes pick their subclass at level 3. Freely available: 12 classes, 9 species, 4 backgrounds, 17 feats, 339 spells.",
+  "Die bisherigen Regeln. Attributsboni kommen vom Volk (z. B. Zwerg +2 Konstitution), Kleriker, Zauberer und Hexenmeister wählen ihre Unterklasse schon auf Stufe 1. Frei verfügbar: 12 Klassen, 9 Völker mit Untervölkern, 1 Hintergrund, 1 Talent, 319 Zauber.": "The previous rules. Ability bonuses come from the race (e.g. dwarf +2 Constitution); clerics, sorcerers and warlocks pick their subclass at level 1. Freely available: 12 classes, 9 races with subraces, 1 background, 1 feat, 319 spells.",
+  "Beide Regelwerke sind frei lizenziert (CC BY 4.0) und enthalten nur einen Teil der Bücher. Was fehlt, kann der DM als Homebrew anlegen; es steht in beiden Regelwerken zur Wahl.": "Both rulesets are freely licensed (CC BY 4.0) and contain only part of the books. The DM can add whatever is missing as homebrew; it is available in both rulesets.",
+  "Klasse, Volk, Hintergrund": "Class, race, background",
+  "Volk": "Race",
+  "Untervolk": "Subrace",
+  "Bitte ein Volk wählen.": "Please choose a race.",
+  "Bonus durch das Volk": "Race bonus",
+  "Bonus durch das Volk (frei verteilen)": "Race bonus (assign freely)",
+  "Bonus: +2 und +1 auf zwei verschiedene Attribute.": "Bonus: +2 and +1 on two different abilities.",
+  "Bonus: drei Attribute mit je +1 wählen.": "Bonus: choose three abilities with +1 each.",
+  "Zu viele Zauber.": "Too many spells.",
+  "Immer dabei:": "Always included:",
+  "Vom Hintergrund:": "From the background:",
+  "Von Hintergrund und Volk:": "From background and race:",
+  "Unterklasse": "Subclass"
  },
  "patterns": [
   [
@@ -1640,6 +1660,50 @@
   [
    "Zauber \\((\\d+)\\)",
    "Spells ($1)"
+  ],
+  [
+   "Regeltexte: System Reference Document (5\\.[12]) von Wizards of the Coast LLC, CC BY 4\\.0\\. Deutsche Begriffe: eigene Übersetzung\\.",
+   "Rules text: System Reference Document $1 by Wizards of the Coast LLC, CC BY 4.0. German terms: own translation."
+  ],
+  [
+   "Volk: (\\d+) Fertigkeit\\(en\\) wählen",
+   "Race: choose $1 skill(s)"
+  ],
+  [
+   "Spezies: (\\d+) Fertigkeit\\(en\\) wählen",
+   "Species: choose $1 skill(s)"
+  ],
+  [
+   "Volk: (\\d+) Attribute mit je \\+(\\d+) wählen\\.",
+   "Race: choose $1 abilities with +$2 each."
+  ],
+  [
+   "Dazu (\\d+) Attribute mit je \\+(\\d+):",
+   "Plus $1 abilities with +$2 each:"
+  ],
+  [
+   "Attributsboni: (.+)",
+   "Ability bonuses: $1"
+  ],
+  [
+   "Als (.+) bereitest du (\\d+) Zauber vor \\(Stufe \\+ (.+)-Modifikator\\) und kannst sie nach jeder langen Rast tauschen\\.",
+   "As a $1 you prepare $2 spells (level + $3 modifier) and can swap them after every long rest."
+  ],
+  [
+   "Bekannte Zauber bis Grad (\\d+): (\\d+) von (\\d+)",
+   "Known spells up to level $1: $2 of $3"
+  ],
+  [
+   "Merkmal: (.+)",
+   "Feature: $1"
+  ],
+  [
+   "Dieser Charakter wurde bisher nach den Regeln von (\\d+) gebaut\\.",
+   "This character was previously built with the $1 rules."
+  ],
+  [
+   "(.+) · Regeln von (\\d{4})",
+   "$1 · $2 rules"
   ]
  ]
 }
