@@ -2,9 +2,11 @@ name: Pakete bauen
 
 # Baut das Linux-AppImage und die portable Windows-ZIP (beide mit Node.js).
 # - Bei jedem Push: Pakete als Artefakte der Action (Tab "Actions" > Lauf > Artifacts)
-# - Release in GitHub anlegen (Releases > "Draft a new release" > Tag z. B. v0.2.0 > Publish):
-#   die Pakete werden automatisch an dieses Release angehängt
-# - Ein gepushter Tag v* erzeugt das Release ebenfalls
+# - Automatisches Release: Steht auf main eine neue Version in package.json (z. B. 0.18.0),
+#   für die es noch kein Release gibt, legt dieser Lauf Tag v0.18.0 und Release an und hängt
+#   die Pakete an. Text des Release: docs/releases/v0.18.0.md (erste Zeile „# …“ = Titel),
+#   sonst die automatisch erzeugten Notizen von GitHub.
+# - Von Hand geht es weiterhin: Release in GitHub anlegen oder Tag v* pushen.
 on:
   push:
     branches: ['**']
@@ -55,6 +57,26 @@ jobs:
           name: DnD-Tabletop-Pakete
           path: dist/*
           if-no-files-found: error
+
+      - name: Release für neue Version anlegen
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG gibt es schon, nichts zu tun."
+            exit 0
+          fi
+          NOTES="docs/releases/$TAG.md"
+          if [ -f "$NOTES" ]; then
+            TITLE=$(head -n 1 "$NOTES" | sed -n 's/^# *//p')
+            tail -n +2 "$NOTES" > "$RUNNER_TEMP/notes.md"
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "${TITLE:-$TAG}" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          fi
+          echo "Release $TAG angelegt."
 
       - name: Pakete an Release anhängen
         if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')

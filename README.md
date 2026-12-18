@@ -46,6 +46,8 @@ Keine Cloud, kein Abo, keine Accounts. Alle Daten bleiben bei dir.
 Beide Dateien findest du unter **[Releases](https://github.com/Mr3Sepz/dnd_tabletop/releases)**. Node.js ist schon enthalten, du musst nichts installieren.
 Den jeweils neuesten Entwicklungsstand gibt es außerdem bei jedem Lauf von [„Pakete bauen“](https://github.com/Mr3Sepz/dnd_tabletop/actions/workflows/release.yml) unter *Artifacts* (Anmeldung bei GitHub nötig).
 
+Neue Releases entstehen automatisch: Steht auf `main` eine neue Version in der `package.json`, legt „Pakete bauen“ das Tag (z. B. `v0.17.0`) und das Release an und hängt beide Pakete an. Den Text dafür liest es aus `docs/releases/<tag>.md` (erste Zeile `# …` = Titel), sonst schreibt GitHub die Änderungen selbst zusammen.
+
 <details>
 <summary>Aus dem Quellcode starten (für Bastler)</summary>
 
