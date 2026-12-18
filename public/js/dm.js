@@ -17,6 +17,10 @@ import { WorldMap } from './worldmap.js';
 import { setHelpContext, setHelpOverrides } from './help.js';
 import { LANG } from './i18n.js';
 import { CardsUI, deckManager } from './cards.js';
+import { SheetView } from './sheetview.js';
+import { Builder } from './builder.js';
+import { homebrewManager } from './homebrew.js';
+import { loadSrd, rulesDb } from './rules.js';
 
 let conn;
 let state = null;        // DM-Sicht vom Server
@@ -27,7 +31,7 @@ let previewView = null;  // echte Spielersicht vom Server
 let tab = 'players';
 // Reiter „Inhalte“ mit Unterreitern: Szenen · Figuren · Bilder · Zeichnen und Malen
 let contentSub = 'scenes';
-const CONTENT_SUBS = [['scenes', 'Szenen'], ['tokens', 'Figuren'], ['images', 'Bilder'], ['paint', 'Zeichnen und Malen'], ['cards', 'Karten']];
+const CONTENT_SUBS = [['scenes', 'Szenen'], ['tokens', 'Figuren'], ['images', 'Bilder'], ['paint', 'Zeichnen und Malen'], ['cards', 'Karten'], ['rules', 'Regeln']];
 function showContent(sub) { tab = 'content'; contentSub = sub; }
 let placing = null;      // nächste Figur (F1: von Hand setzen)
 let selected = { players: null, npcs: null, inventory: null }; // geöffneter Bogen / Inventar
@@ -114,7 +118,7 @@ function open(payload) {
       else { $('#login').classList.remove('hidden'); $('#loginForm').replaceChildren(h('h1', {}, 'Kein Zugriff'), h('p', {}, err)); }
     },
     onConnection: (ok) => { $('#conn').classList.toggle('on', ok); },
-    onState: (s) => { detectDowned(s); state = s; setHelpOverrides(s.helpTexts); dice.setLog(s.diceLog || []); dice.setCustom(s.customDice); world.update(s); cards.update(s); render(); },
+    onState: (s) => { detectDowned(s); state = s; for (const [id, sv] of sheetViews) { const ch = s.characters.find((c) => c.id === id); if (ch && sv.big) sv.update(ch); } setHelpOverrides(s.helpTexts); dice.setLog(s.diceLog || []); dice.setCustom(s.customDice); world.update(s); cards.update(s); render(); },
     onChat: (m) => chat.receive(m),
     onChatHistory: (list) => chat.setHistory(list),
     onInfo: (i) => { info = i; if (i.pendingSave) askRestore(i.pendingSave); if (tab === 'game') renderPanel(true); },
@@ -780,7 +784,7 @@ function renderPanel(force = false) {
 // ================================================================ Tab: Inhalte (Unterreiter)
 
 function tabContent() {
-  const fn = { scenes: tabScenes, tokens: tabTokens, images: tabImages, paint: tabPaint, cards: tabCards }[contentSub] || tabScenes;
+  const fn = { scenes: tabScenes, tokens: tabTokens, images: tabImages, paint: tabPaint, cards: tabCards, rules: tabRules }[contentSub] || tabScenes;
   return [
     h('div.subtabs.content-subtabs', { role: 'tablist' },
       ...CONTENT_SUBS.map(([id, label]) => h(`button.subtab${contentSub === id ? '.active' : ''}`, {
@@ -789,6 +793,32 @@ function tabContent() {
       }, label))),
     ...fn(),
   ];
+}
+
+// ================================================================ Unterreiter: Regeln (SRD 5.2 + Homebrew)
+
+let srdData = null;
+function tabRules() {
+  if (!srdData) loadSrd().then((d) => { srdData = d; if (tab === 'content' && contentSub === 'rules') renderPanel(true); }).catch(() => {});
+  return homebrewManager(state, { act: (a) => act(a), db: srdData ? rulesDb(srdData, state.homebrew || {}) : null, meta: srdData ? srdData.meta : null });
+}
+
+// ---------- Charakterbogen-Ansicht und Assistent (DM für jeden Charakter) ----------
+const sheetViews = new Map();
+function openSheetView(id) {
+  let sv = sheetViews.get(id);
+  const fresh = () => state.characters.find((c) => c.id === id);
+  if (!sv) {
+    const onPatch = (patch) => act({ type: 'character.update', id, patch });
+    sv = new SheetView(h('div'), {
+      canEdit: true, getState: () => state, onPatch,
+      onCreate: () => Builder.open({ character: fresh(), state, onPatch, mode: 'create' }),
+      onLevelUp: () => Builder.open({ character: fresh(), state, onPatch, mode: 'levelup' }),
+    });
+    sheetViews.set(id, sv);
+  }
+  sv.update(fresh());
+  sv.open();
 }
 
 // ================================================================ Unterreiter: Karten
@@ -1380,6 +1410,7 @@ function sheetActions(kind, id) {
     inIni ? null : { label: 'In Leiste', title: 'In die Porträtleiste / Initiative aufnehmen', onClick: () => act({ type: 'initiative.add', kind: isNpc ? 'npc' : 'character', refId: id }) },
     { label: '± HP', title: 'Schaden oder Heilung', onClick: () => hpDialog([{ kind: isNpc ? 'npc' : 'character', id }], fresh().name) },
     src.portraitAssetId ? { label: '✂️ Bildausschnitt', title: 'Bild im runden Rahmen verschieben und zoomen', onClick: () => cropPortrait(fresh().portraitAssetId) } : null,
+    isNpc ? null : { label: 'Bogen', title: 'Charakterbogen groß anzeigen, mit Assistent für Erstellung und Stufenaufstieg', onClick: () => openSheetView(id) },
     { label: 'Speichern', title: isNpc ? 'NPC als Datei speichern, z. B. für ein anderes Abenteuer' : 'Charakter als Datei speichern, z. B. für die nächste Kampagne',
       onClick: () => downloadPart(isNpc ? `/api/part/npcs?ids=${id}` : `/api/part/character/${id}`) },
     isNpc ? null : { label: 'Laden …', title: 'Gespeicherten Charakter auf diesen Platz laden', onClick: () => importCharacter(fresh()) },

@@ -1184,6 +1184,84 @@ try:
         shot(dm, '26-dm-ohne-karte.png')
         dm.click('#mapToggle'); time.sleep(0.5)
 
+        step('Regeln und Homebrew: eigene Spezies anlegen')
+        sub(dm, 'rules'); time.sleep(1.2)
+        dm.locator('.homebrew-box[data-kind=species] button[data-add=species]').click()
+        dm.fill('.dialog input[name=name]', 'Kobold')
+        dm.select_option('.dialog select[name=size]', 'Small')
+        dm.fill('.dialog input[name=speed]', '30')
+        dm.fill('.dialog textarea[name=traits]', 'Rudeltaktik | Du hast Vorteil auf Angriffe gegen eine Kreatur, wenn ein Verbündeter neben ihr steht.\nDunkelsicht | 60 ft.')
+        dialog_ok(dm); time.sleep(0.5)
+        assert tom.evaluate("window.dnd.board.state.homebrew.species[0].traits.length") == 2
+        panel_shot(dm, '83-regeln-homebrew.png', 760)
+
+        step('Charakter-Assistent: Magierin mit Homebrew-Spezies erstellen, Stufe aufsteigen')
+        tom.click('#tabs button[data-tab=sheetview]'); time.sleep(1.2)
+        tom.locator('#sheetview button', has_text='Charakter erstellen').first.click(); time.sleep(0.8)
+        tom.fill('.builder-body input >> nth=0', 'Borin')
+        sel = lambda i: tom.locator('.builder-body > label.field select').nth(i)
+        sel(0).select_option('wizard'); time.sleep(0.3)
+        hb = tom.evaluate("window.dnd.board.state.homebrew.species[0].id")
+        sel(1).select_option(hb); time.sleep(0.3)
+        sel(2).select_option('sage'); time.sleep(0.3)
+        shot(tom, '84-assistent-klasse.png')
+        tom.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        tom.locator('.builder-body .ab-row select').nth(3).select_option('15'); time.sleep(0.2)
+        tom.locator('.builder-body label.field:has-text("+2") select').select_option('int')
+        tom.locator('.builder-body label.field:has-text("+1") select').select_option('con'); time.sleep(0.2)
+        assert tom.locator('.builder-problem').count() == 0, tom.locator('.builder-problem').all_inner_texts()
+        tom.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        grid = tom.locator('.builder-body .check-grid').first
+        for k in ['Nachforschungen', 'Heilkunde']:
+            grid.locator('label.check', has_text=k).locator('input').check(); time.sleep(0.1)
+        assert tom.locator('.builder-problem').count() == 0, tom.locator('.builder-problem').all_inner_texts()
+        tom.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        picks = tom.locator('.spell-pick')
+        for n in ['Fire Bolt', 'Light', 'Mage Hand']:
+            picks.nth(0).locator('label.check', has_text=n).first.locator('input').check(); time.sleep(0.1)
+        for n in ['Magic Missile', 'Shield', 'Sleep', 'Detect Magic']:
+            picks.nth(1).locator('label.check', has_text=n).first.locator('input').check(); time.sleep(0.1)
+        tom.locator('.spell-option', has_text='Magic Missile').locator('details').first.evaluate("(d) => d.open = true"); time.sleep(0.2)
+        shot(tom, '85-assistent-zauber.png')
+        tom.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        tom.click('.builder-foot button:has-text("Weiter")'); time.sleep(0.3)
+        shot(tom, '86-assistent-zusammenfassung.png')
+        tom.click('.builder-foot button:has-text("Übernehmen")'); time.sleep(1.0)
+        me = tom.evaluate("window.dnd.board.state.characters.find((c) => c.seat === 2)")
+        assert me['build']['classId'] == 'wizard' and me['build']['speciesName'] == 'Kobold', me['build']
+        assert me['abilities']['int'] == 17 and me['level'] == 1
+        assert me['hp']['max'] == 6 + 2, me['hp']
+        assert me['slots'][0]['max'] == 2
+        assert len([x for x in me['spells'] if x.get('ref')]) == 7
+        assert me['saveProf']['int'] and me['saveProf']['wis']
+        assert any(x['name'] == 'Fire Bolt' and x['attack'] == '+5' for x in me['spells']), me['spells']
+        tom.locator('#sheetview .csv-feature', has_text='Rudeltaktik').locator('summary').click(); time.sleep(0.2)
+        tom.evaluate("document.getElementById('sheetview').scrollTop = 0"); time.sleep(0.2)
+        panel_shot(tom, '87-bogen-reiter.png', 800)
+        # Stufe 2: Durchschnitt, neuer Zauber
+        tom.locator('#sheetview button', has_text='Stufe aufsteigen').first.click(); time.sleep(0.6)
+        tom.locator('.spell-pick').last.locator('label.check').first.locator('input').check(); time.sleep(0.2)
+        shot(tom, '88-stufenaufstieg.png')
+        tom.click('.builder-foot button:has-text("Übernehmen")'); time.sleep(0.8)
+        me = tom.evaluate("window.dnd.board.state.characters.find((c) => c.seat === 2)")
+        assert me['level'] == 2 and me['hp']['max'] == 8 + 4 + 2 and me['slots'][0]['max'] == 3, (me['level'], me['hp'], me['slots'][0])
+        # groß in der Bildmitte, Zauberplatz abhaken
+        tom.locator('#sheetview button', has_text='Groß').first.click(); time.sleep(0.6)
+        tom.locator('.csv.big .csv-slot-box').first.click(); time.sleep(0.5)
+        assert tom.evaluate("window.dnd.board.state.characters.find((c) => c.seat === 2).slots[0].used") == 1
+        tom.locator('.csv.big .csv-scroll').evaluate("(el) => el.scrollTop = 0"); time.sleep(0.2)
+        shot(tom, '89-bogen-gross.png')
+        tom.locator('.csv.big .csv-scroll').evaluate("(el) => el.scrollTop = el.scrollHeight"); time.sleep(0.3)
+        shot(tom, '90-bogen-zauber.png')
+        tom.keyboard.press('Escape'); time.sleep(0.3)
+        assert tom.locator('.csv.big').count() == 0
+        # DM sieht denselben Bogen
+        dm.click('#tabs button[data-tab=players]'); time.sleep(0.2)
+        dm.click('.party-card >> nth=1'); time.sleep(0.3)
+        dm.locator('.sheet-head button', has_text='Bogen').first.click(); time.sleep(1.0)
+        assert dm.locator('.csv.big .csv-name b').inner_text() == 'Borin'
+        dm.keyboard.press('Escape'); time.sleep(0.2)
+
         step('Szenen-Reiter')
         sub(dm, 'scenes'); time.sleep(0.3)
         panel_shot(dm, '18-szenen.png', 750)

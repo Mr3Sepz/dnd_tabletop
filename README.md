@@ -23,6 +23,7 @@ Keine Cloud, kein Abo, keine Accounts. Alle Daten bleiben bei dir.
 - [Loslegen](#loslegen)
 - [Die DM-Ansicht im Überblick](#die-dm-ansicht-im-überblick) · [Ohne Karte spielen](#ohne-karte-spielen)
 - [Vor der Sitzung](#vor-der-sitzung): [Einladen](#1-spieler-einladen) · [Szenen und Karten](#2-szenen-und-karten) · [Bilder, Figuren und NPCs](#3-bilder-figuren-und-npcs) · [Objekte und Zeichnungen](#4-objekte-zeichnungen-und-schablonen)
+- [Charakter-Assistent und Bogen](#charakter-erstellen-und-aufsteigen-assistent): [Bogen-Ansicht](#charakterbogen-ansicht) · [Homebrew](#homebrew-eigene-regelinhalte)
 - [Während des Spiels](#während-des-spiels): [Figurenmenü](#5-das-figurenmenü) · [Mehrere Figuren](#6-mehrere-figuren-auf-einmal) · [Initiative, Runden, Effekte](#7-porträtleiste-und-initiative) · [Schaden und Zustände](#8-schaden-zustände-und-0-hp) · [Charakterbogen und Attribute](#9-der-charakterbogen) · [Inventar, Waffen, Zauber](#10-inventar) · [Fog of War](#11-fog-of-war) · [Getrennte Gruppen](#12-getrennte-gruppen) · [Sicht pro Spieler](#13-sicht-pro-spieler) · [Messen](#14-entfernungen-messen) · [Würfel, Spezialwürfel, Fuß ↔ Meter](#15-würfeln) · [Kartenstapel](#kartenstapel) · [Vorschau](#16-als-spieler-ansehen)
 - [Alle zusammen](#alle-zusammen): [Tagebuch](#17-tagebuch-quests-notizen-privates-tagebuch) · [Chat](#18-chat) · [Weltkarte](#19-weltkarte) · [Zuschauer-Bildschirm](#20-zuschauer-bildschirm)
 - [Themes und Darkmode](#themes-und-darkmode) · [Deutsch und Englisch](#deutsch-und-englisch) · [Infopunkte für Einsteiger](#infopunkte-für-einsteiger)
@@ -88,7 +89,7 @@ Im Reiter **Spiel** steht ein QR-Code. Die Spieler scannen ihn mit dem Handy, w�
 | **Porträtleiste** (oben) | Links **Runde** und **Effekttimer**, daneben alle Kampfteilnehmer in Initiative-Reihenfolge. Wer dran ist, hat einen roten Rahmen. Die Spieler sehen die Leiste auch |
 | **Werkzeugleiste** (links auf der Karte) | Auswählen · Messen · Ping · **Würfel** · Objekt · Zauberschablone. Zeichnen und Malen stehen unter *Inhalte → Zeichnen und Malen*; ist dort ein Werkzeug aktiv, steht es zusätzlich unten in der Leiste (antippen = fertig). Alle Werkzeuge haben eigene, schlichte Symbole; mit der Maus darüber steht der Name |
 | **Karte** (Mitte) | Mausrad oder zwei Finger = Zoom, Fläche ziehen = verschieben, **Rechtsklick** oder **lange drücken** auf eine Figur = Menü |
-| **Seitenleiste** (rechts) | Reiter *Spieler · NPCs · Inventar · **Inhalte** · Spiel*. *Inhalte* hat fünf Unterreiter: **Szenen · Figuren · Bilder · Zeichnen und Malen · Karten** |
+| **Seitenleiste** (rechts) | Reiter *Spieler · NPCs · Inventar · **Inhalte** · Spiel*. *Inhalte* hat sechs Unterreiter: **Szenen · Figuren · Bilder · Zeichnen und Malen · Karten · Regeln** |
 | **Runde Knöpfe** (unten links) | **Weltkarte** (grün) · **Chat** (blau) · **Tagebuch** (rot) mit Quests und Notizen · **Karten** (lila, sobald es einen Kartenstapel gibt) |
 
 Auf dem Tablet oder Handy klappt die Seitenleiste mit **☰** auf und zu.
@@ -133,13 +134,14 @@ Fliegt jemand kurz aus dem WLAN, landet er automatisch wieder auf seinem Platz. 
 
 ### Der Reiter „Inhalte“
 
-Alles, was zur Karte gehört, steckt im Reiter **Inhalte**, mit fünf Unterreitern wie bei *NPCs / Gegner*:
+Alles, was zur Karte gehört, steckt im Reiter **Inhalte**, mit sechs Unterreitern wie bei *NPCs / Gegner*:
 
 | Unterreiter | Was drin ist |
 | --- | --- |
 | **Szenen** | Szenen anlegen und wechseln, Karte, Raster, Nachtfilter, Notiz zur Szene, ganz unten die Plätze der Spieler |
 | **Figuren** | Liste der Objekte und Schablonen der Szene |
 | **Bilder** | Deine Bildersammlung mit Ordnern |
+| **Regeln** | Lizenz der Regeltexte und [Homebrew](#homebrew-eigene-regelinhalte): eigene Spezies, Klassen, Unterklassen, Hintergründe, Talente, Zauber |
 | **Karten** | Eigene [Kartenstapel](#kartenstapel) anlegen: Karten mit Bild und Text, Anzahl, Rückseite, mischen |
 | **Zeichnen und Malen** | Rechteck, Ellipse, Freihand, Radierer und die Zeichnungen der Szene · Fog of War · Licht · **Feuerschein** · Nebel und Wolken · Blitze · Regen. Jeder Kasten hat seine Einstellungen direkt dabei: Farbe, Pinselgröße und **Stärke** (schwach bis stark), beim Feuer zusätzlich **Flackern** |
 
@@ -397,6 +399,50 @@ Verfügbar sind alle 5e-Zustände (blind, bezaubert, taub, verängstigt, gepackt
 <img src="docs/img/04b-tot-oder-am-boden.webp" alt="Frage: Goblin A ist auf 0 HP – tot oder am Boden?">
 
 **Fällt ein NPC auf 0 HP**, fragt die App: **tot oder am Boden?** Der niedergeschlagene Goblin für das Verhör bleibt so „am Boden“ (grau). Erst „tot“ bekommt ein Kreuz. Wird er geheilt, steht er wieder. **NPCs würfeln keine Todesrettungswürfe.** Die gibt es nur bei Spielercharakteren: Bei 0 HP zeigt ihr Bogen 3 Erfolge und 3 Fehlschläge zum Abhaken.
+
+### Charakter erstellen und aufsteigen (Assistent)
+
+Für alle, die wenig Zeit ins Regelwerk stecken können: Ein **Assistent** führt Schritt für Schritt durch die Erstellung und jeden Stufenaufstieg und rechnet die Werte aus. Grundlage sind die frei lizenzierten Regeln des **System Reference Document 5.2** (die Regeln von 2024, CC BY 4.0): 12 Klassen mit je einer Unterklasse, 9 Spezies mit Abstammungen, 4 Hintergründe, 17 Talente, 339 Zauber, alle Rüstungen und Waffen. Was dort fehlt, legt der DM als [Homebrew](#homebrew-eigene-regelinhalte) an.
+
+**Wo:** Spieler im Reiter **Bogen** → **Charakter erstellen** bzw. **Stufe aufsteigen**. Der DM öffnet bei jedem Charakter im Bogen **Bogen** und hat dort dieselben Knöpfe.
+
+**Erstellen** (Stufe 1), in sechs Schritten:
+1. **Klasse, Spezies, Hintergrund:** Unter jeder Wahl stehen die Eckdaten (Trefferwürfel, wichtigstes Attribut, Rettungswürfe, Übungen) und alle Merkmale der Stufe 1 mit Regeltext zum Aufklappen. Abstammung (z. B. Waldelf) und Größe wählst du gleich mit. Passt nichts: **Eigene Eingabe**; dann rechnet der Assistent an dieser Stelle nichts aus.
+2. **Attribute:** Standardreihe (15, 14, 13, 12, 10, 8 verteilen), Punktekauf (27 Punkte) oder eigene Werte (z. B. gewürfelt). Dazu der Bonus des Hintergrunds: +2/+1 oder dreimal +1. Ein Tipp sagt, welches Attribut die Klasse braucht.
+3. **Fertigkeiten und Talente:** Fertigkeiten des Hintergrunds stehen fest, die der Klasse wählst du (Anzahl wird geprüft). Je nach Wahl auch Fertigkeit der Spezies, Expertise (z. B. Schurke), Kampfstil (Kämpfer) und das Herkunftstalent (Mensch).
+4. **Zauber** (nur für Zauberwirker): Zaubertricks und vorbereitete Zauber aus der Klassenliste, jeweils mit Regeltext. K = Konzentration, R = Ritual.
+5. **Ausrüstung:** Startausrüstung von Klasse und Hintergrund (Paket A oder Gold). Die Rüstung aus dem Paket wird erkannt und die **RK** berechnet (auch ungerüstete Verteidigung von Barbar und Mönch). Waffen landen mit Angriffsbonus und Schaden bei den Angriffen, Gold im Geldbeutel, der Rest im Inventar.
+6. **Zusammenfassung:** alle Werte und Merkmale. **Übernehmen** schreibt Attribute, Rettungswürfe, Fertigkeiten, Trefferpunkte, RK, Bewegung, Zauberplätze, Zauber, Waffen und Zähler (z. B. Kampfrausch, Fokuspunkte, Bardische Inspiration) in den Bogen. Danach bleibt alles von Hand änderbar.
+
+**Stufenaufstieg:** Trefferpunkte per Durchschnitt oder Würfel (KON wird dazugerechnet), alle neuen Merkmale mit Regeltext, auf Stufe 3 die **Unterklasse**, auf den Stufen mit Attributserhöhung **+2 / +1+1 oder ein Talent**, auf Stufe 19 eine epische Gabe, Expertise und Kampfstil, wenn die Klasse sie bekommt, und **neue Zauber** bis zum höchsten verfügbaren Grad. Zauberplätze, Übungsbonus und Zähler steigen automatisch.
+
+Nicht automatisch: Mehrklassen-Charaktere, Wahlmöglichkeiten innerhalb von Merkmalen (z. B. Waffenmeisterschaft, Schauerliche Anrufungen, Göttliche Ordnung) und Talente, die selbst Attribute erhöhen. Diese stehen als Regeltext da und werden von Hand eingetragen. Die Regeltexte sind englisch (so stehen sie im SRD), die Namen von Klassen, Spezies und Hintergründen zusätzlich deutsch.
+
+<img src="docs/img/84-assistent-klasse.webp" width="460" alt="Assistent: Klasse Magier mit Eckdaten und Merkmalen, Homebrew-Spezies Kobold"> <img src="docs/img/85-assistent-zauber.webp" width="460" alt="Assistent: Zauber wählen mit Regeltext">
+
+<img src="docs/img/86-assistent-zusammenfassung.webp" width="460" alt="Assistent: Zusammenfassung mit Attributen, TP, RK, Fertigkeiten und Merkmalen"> <img src="docs/img/88-stufenaufstieg.webp" width="460" alt="Stufenaufstieg: Trefferpunkte, neue Merkmale, neuer Zauber">
+
+### Charakterbogen-Ansicht
+
+Der Reiter **Bogen** zeigt den Charakter auf einen Blick, im Aufbau eines klassischen Charakterbogens: Attribute mit Modifikator groß und Wert klein, Rettungswürfe und Fertigkeiten mit Übungspunkten (gefüllt = geübt, rot umrandet = Expertise), passive Wahrnehmung, RK, Initiative, Bewegung, Übungsbonus, Trefferpunkte mit Trefferwürfeln und Todesrettungswürfen, Angriffe, Ressourcen (Zähler), alle Merkmale und Talente mit Regeltext zum Aufklappen, Übungen und auf der zweiten Seite die Zauber mit Zauber-SG, Angriffsbonus, Zauberplätzen und Regeltext.
+
+- **⤢ Groß** öffnet den Bogen in der Bildmitte, scrollbar. Schließen mit **×** oder **Esc**.
+- **Direkt bedienbar:** Schaden und Heilung, Todesrettungswürfe, Zauberplätze abhaken, Zähler − / +. Alles ist mit den anderen Reitern verbunden: Was du hier änderst, steht sofort auch dort, und umgekehrt.
+- Das Design ist eigenes (das offizielle Bogen-Layout gehört nicht zu den frei lizenzierten Regeln) und passt sich dem gewählten Theme an.
+
+<img src="docs/img/87-bogen-reiter.webp" width="260" alt="Bogen im Reiter: Attribute, Rettungswürfe, Fertigkeiten"> <img src="docs/img/89-bogen-gross.webp" width="620" alt="Bogen groß in der Bildmitte: Attribute, Kampfwerte, Trefferpunkte, Merkmale">
+
+<img src="docs/img/90-bogen-zauber.webp" width="620" alt="Bogen groß, Zauberseite: Zauber-SG, Angriff, Zauberplätze, Zauberliste">
+
+### Homebrew: eigene Regelinhalte
+
+Der DM legt unter *Inhalte → Regeln* eigene **Spezies, Klassen, Unterklassen, Hintergründe, Talente und Zauber** an. Sie erscheinen bei allen im Assistenten, markiert mit „Homebrew“, und werden genauso verrechnet:
+- **Spezies:** Größe, Bewegung, Extra-TP pro Stufe, Merkmale (eins pro Zeile: `Name | Text`).
+- **Klassen:** Trefferwürfel, Attribute, Rettungswürfe, Fertigkeiten zur Auswahl, Übungen, Zauberart (voll, halb, Drittel, Pakt; die Zauberplätze rechnet die App), Stufe der Unterklasse, Stufen der Attributserhöhung, Startausrüstung, Merkmale (`Stufe | Name | Text`).
+- **Unterklassen** auch für SRD-Klassen, z. B. eine zweite Schurken-Unterklasse; **Hintergründe**, **Talente** (Herkunft, allgemein, Kampfstil, epische Gabe) und **Zauber** mit Klassen, Grad und Regeltext.
+- **Homebrew speichern (JSON)** und **Homebrew laden …** übertragen alles in andere Spielstände oder zu einem anderen DM.
+
+<img src="docs/img/83-regeln-homebrew.webp" width="300" alt="Unterreiter Regeln mit Homebrew-Spezies Kobold">
 
 ### 9. Der Charakterbogen
 
@@ -830,6 +876,9 @@ Bilder kommen mit (auch der runde Porträtausschnitt). Nichts im laufenden Spiel
 | Bild als NPC, Objekt, Karte, Weltkarte | *Bilder* → Bild antippen |
 | Spielerbild zuordnen | *Bilder* → *Charaktere/NPCs* → Bild antippen → **Porträt für …** |
 | Trank: +8 Stärke für 8 Runden | Bogen → *Attribute* → **+ Effekt hinzufügen** |
+| Charakter ohne Regelbuch bauen | Reiter **Bogen** → **Charakter erstellen** |
+| Stufenaufstieg | **Bogen** → **Stufe aufsteigen** |
+| Eigene Spezies oder Unterklasse | *Inhalte → Regeln* → **+ Neu** |
 | Charakter in die nächste Kampagne mitnehmen | Bogen → **Speichern**, im neuen Spiel → **Laden …** |
 | Karte wiederverwenden | *Inhalte → Szenen* → **Karte speichern** / **Karte laden …** |
 | Beute als Karten ziehen | *Inhalte → Karten* → Stapel anlegen, dann runder Knopf **Karten** → **Ziehen** |
@@ -959,4 +1008,6 @@ bash scripts/build-windows.sh     # portable Windows-ZIP
 
 - **Programm:** MIT (siehe [LICENSE](LICENSE)). Die Testgrafiken in `test/art` sind für dieses Projekt erstellt.
 - **Regeltexte in den Infopunkten** (`shared/rules-help.json` deutsch, `shared/rules-help.en.json` englisch): gekürzte Bearbeitungen. *This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.* Die Texte wurden übersetzt, gekürzt und um Hinweise zur Bedienung der App ergänzt. Die Zustände „Brennt“ und „Blutend“ stammen nicht aus dem SRD.
-- Kompatibel mit der fünften Edition („5E compatible“).
+- **Regeldaten für Charakter-Assistent und Bogen** (`shared/srd52.json`): *This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.* Die Daten wurden für die App umgebaut (kompakte Struktur, zusammengefügte Silbentrennungen); die deutschen Namen von Klassen, Spezies, Hintergründen und Attributen sind eigene Übersetzungen, die Regeltexte bleiben englisch. Die strukturierten Daten stammen aus [5e-database](https://github.com/5e-bits/5e-database) (MIT License, Copyright (c) 2018-2020 Adrian Padua, Christopher Ward); neu erzeugen mit `node tools/build-srd.mjs <pfad>/src/2024/en`.
+- Die **Charakterbogen-Ansicht** ist ein eigenes Design im üblichen Aufbau eines Charakterbogens (Attribute links, Kampfwerte in der Mitte, Merkmale rechts, Zauber darunter). Das offizielle Bogen-Layout von Wizards of the Coast gehört nicht zum SRD und wird nicht nachgebaut.
+- Kompatibel mit der fünften Edition („5E compatible“). Ohne Verbindung zu Wizards of the Coast; „Dungeons & Dragons“ und „D&D“ sind Marken von Wizards of the Coast.

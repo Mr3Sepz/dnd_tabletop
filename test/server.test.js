@@ -1356,3 +1356,32 @@ test('Bausteine: Charakter, NPCs und Karte exportieren und in ein anderes Spiel 
   assert.equal((await fetch(`${base}/api/part/npcs?ids=${a}&session=${p.res.claimToken}`)).status, 403);
   p.c.close(); dm.c.close();
 });
+
+test('Charakterbau und Homebrew: speichern, begrenzen, Rechte', async () => {
+  const dm = await joinDM();
+  const p = await joinPlayer(5);
+  const st = inst.getState();
+  const me = st.characters.find((c) => c.seat === 5);
+  const build = { rules: 'srd52', classId: 'rogue', speciesId: 'elf', backgroundId: 'criminal', hpRolls: [5, 6], features: [{ ref: 'rogue-sneak-attack', source: 'class', level: 1 }], bad: () => 1, 'bö se': 1 };
+  await act(p.c, { type: 'character.update', id: me.id, patch: { build, level: 3, spells: [{ name: 'Fire Bolt', ref: 'fire-bolt', level: 0 }] } });
+  assert.equal(me.build.classId, 'rogue');
+  assert.deepEqual(me.build.hpRolls, [5, 6]);
+  assert.equal('bö se' in me.build, false, 'seltsame Schlüssel fallen weg');
+  assert.deepEqual([me.spells[0].ref, me.spells[0].level], ['fire-bolt', 0]);
+  assert.equal((await act(p.c, { type: 'character.update', id: me.id, patch: { build: { big: 'x'.repeat(6000), list: Array(300).fill('y'.repeat(500)) } } })).ok, false, 'zu groß');
+  // Homebrew: nur der DM, Spieler sehen es
+  assert.equal((await act(p.c, { type: 'homebrew.save', kind: 'species', item: { name: 'Kobold' } })).ok, false);
+  const id = (await act(dm.c, { type: 'homebrew.save', kind: 'species', item: { name: ' Kobold ', size: 'Small', speed: 30, traits: [{ name: 'Rudeltaktik', text: 'Vorteil …' }] } })).result.id;
+  assert.match(id, /^hb_/);
+  await act(dm.c, { type: 'homebrew.save', kind: 'species', item: { id, name: 'Kobold', speed: 25 } });
+  assert.equal(st.homebrew.species.length, 1);
+  assert.equal(st.homebrew.species[0].speed, 25);
+  assert.equal(require('../server/state').viewForPlayer(st, 5).homebrew.species[0].name, 'Kobold');
+  assert.equal((await act(dm.c, { type: 'homebrew.save', kind: 'monster', item: { name: 'x' } })).ok, false);
+  const imp = (await act(dm.c, { type: 'homebrew.import', pack: { feats: [{ id: 'hb_zaeh', name: 'Zäh', text: '+2 TP pro Stufe' }, { name: '' }], spells: [{ name: 'Funkenregen', level: 1, classes: ['wizard'] }] } })).result;
+  assert.equal(imp.count, 2);
+  assert.equal(st.homebrew.feats[0].id, 'hb_zaeh');
+  await act(dm.c, { type: 'homebrew.delete', kind: 'species', id });
+  assert.equal(st.homebrew.species.length, 0);
+  p.c.close(); dm.c.close();
+});

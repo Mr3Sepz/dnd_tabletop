@@ -127,6 +127,9 @@ Grundlage sind die vom DM bestätigte Featureliste (20.11.2026) und die Vorschl�
 | — | Linienmodus | ✅ | An/aus: nur gerade Linien für Freihand, Radierer und alle Pinsel |
 | — | Farbstich | ✅ | Ganze Karte einfärben (Rot, Grün, Blau, Lila, Sepia, eigene Farbe), Stärke, pro Szene, für alle |
 | — | Infotexte als Dokument | ✅ | Alle Infopunkte mit Überschrift als Word-Datei oder Druckseite, mit DM-Anpassungen |
+| — | Charakter-Assistent | ✅ | Erstellen (Klasse, Spezies, Abstammung, Hintergrund, Attribute mit Standardreihe/Punktekauf/eigenen Werten, Fertigkeiten, Expertise, Talente, Zauber, Ausrüstung mit RK und Waffen) und Stufenaufstieg (TP, Merkmale, Unterklasse, Attributserhöhung/Talent, Zauber, Plätze, Zähler) nach SRD 5.2 + Homebrew; ohne Mehrklassen |
+| — | Bogen-Ansicht | ✅ | Klassischer Aufbau, eigenes Design; im Reiter und groß in der Bildmitte, scrollbar; TP, Todesrettungswürfe, Zauberplätze, Zähler direkt bedienbar |
+| — | Homebrew | ✅ | Eigene Spezies, Klassen, Unterklassen, Hintergründe, Talente, Zauber; als JSON speicher- und ladbar |
 | — | Kartenstapel | ✅ | Stapel mit Karten (Bild, Text, Anzahl, Rückseite), Hände (nur Besitzer und DM sehen sie), Tisch (offen/verdeckt, verschieben, umdrehen, weitergeben), Ablage, mischen |
 | — | Spezialwürfel | ✅ | Seiten mit eigener Beschriftung, mehrere auf einmal, Summe bei Zahlen |
 | — | Bausteine | ✅ | Charakter, NPCs und Karte (Bild + Raster) einzeln als ZIP speichern und in andere Spielstände laden |

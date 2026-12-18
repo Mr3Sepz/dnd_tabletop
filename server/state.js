@@ -185,6 +185,7 @@ function createInitialState() {
     diceLog: [],
     dmNotes: '',
     ...Cards.emptyCardState(), // Kartenstapel, Hände, Karten auf dem Tisch, Spezialwürfel
+    homebrew: emptyHomebrew(), // eigene Regelinhalte (Spezies, Klassen, Unterklassen, Hintergründe, Talente, Zauber)
   };
 }
 
@@ -271,6 +272,8 @@ function normalizeState(raw) {
   if (ht.en) s.helpTexts.en = { terms: { ...(ht.en.terms || {}) }, conditions: { ...(ht.en.conditions || {}) } };
   s.diceLog = Array.isArray(raw.diceLog) ? raw.diceLog.slice(-DICE_LOG) : [];
   Object.assign(s, Cards.normalizeCards(raw));
+  s.homebrew = emptyHomebrew();
+  if (raw.homebrew && typeof raw.homebrew === 'object') for (const k of HOMEBREW_KINDS) if (Array.isArray(raw.homebrew[k])) s.homebrew[k] = raw.homebrew[k];
   s.settings.seatCount = SEAT_COUNT;
   s.version = STATE_VERSION;
   return s;
@@ -534,6 +537,32 @@ function entryVisibleToSeat(state, e, seat) {
 
 const shortText = (v, n = 60) => str(v, n);
 
+/**
+ * Freie JSON-Daten (Charakterbau, Homebrew) begrenzen: nur einfache Werte, Länge, Tiefe, Gesamtgröße.
+ * Unbekannte Typen fallen weg; zu große Daten werden abgelehnt.
+ */
+function plainData(v, { maxStr = 6000, maxArr = 400, depth = 7, maxBytes = 120000 } = {}) {
+  const walk = (x, d) => {
+    if (x === null || typeof x === 'boolean') return x;
+    if (typeof x === 'number') return Number.isFinite(x) ? x : 0;
+    if (typeof x === 'string') return x.slice(0, maxStr);
+    if (d <= 0) return null;
+    if (Array.isArray(x)) return x.slice(0, maxArr).map((y) => walk(y, d - 1));
+    if (typeof x === 'object') {
+      const o = {};
+      for (const [k, y] of Object.entries(x).slice(0, 200)) if (/^[A-Za-z0-9_-]{1,40}$/.test(k)) o[k] = walk(y, d - 1);
+      return o;
+    }
+    return null;
+  };
+  const out = walk(v, depth);
+  if (JSON.stringify(out).length > maxBytes) throw new ActionError('Zu viele Daten');
+  return out;
+}
+
+const HOMEBREW_KINDS = ['species', 'classes', 'subclasses', 'backgrounds', 'feats', 'spells'];
+const emptyHomebrew = () => Object.fromEntries(HOMEBREW_KINDS.map((k) => [k, []]));
+
 function applyAbilityPatch(target, patch) {
   if ('level' in patch) target.level = clampInt(patch.level, 1, 20, target.level || 1);
   if (patch.abilities && typeof patch.abilities === 'object') {
@@ -564,10 +593,14 @@ function applyAbilityPatch(target, patch) {
     });
   }
   if (Array.isArray(patch.spells)) {
-    target.spells = patch.spells.slice(0, 60).map((w) => ({
+    target.spells = patch.spells.slice(0, 80).map((w) => ({
       id: str(w.id, 40) || newId('sp_'), name: shortText(w.name), attack: shortText(w.attack, 20), damage: shortText(w.damage), range: shortText(w.range, 30),
+      // Verweis auf den Regeltext (SRD oder Homebrew) und Zaubergrad, falls über den Assistenten gewählt
+      ...(w.ref ? { ref: str(w.ref, 60) } : {}), ...(Number.isInteger(w.level) ? { level: clampInt(w.level, 0, 9) } : {}),
     }));
   }
+  // Charakterbau (Klasse, Spezies, Hintergrund, Entscheidungen je Stufe) aus dem Assistenten
+  if ('build' in patch) target.build = patch.build && typeof patch.build === 'object' ? plainData(patch.build) : null;
 }
 
 function applySheetPatch(target, patch, { allowPrivateNotes, allowInventory = true, allowNote = false, allowAbilities = false }) {
@@ -1462,6 +1495,48 @@ function applyAction(state, who, action) {
       if (state.diceLog.length > DICE_LOG) state.diceLog.splice(0, state.diceLog.length - DICE_LOG);
       return { roll: entry };
     }
+    // ---------- Homebrew: eigene Regelinhalte (nur DM) ----------
+    case 'homebrew.save': {
+      if (!isDM) deny();
+      must(HOMEBREW_KINDS.includes(action.kind), 'Unbekannte Art');
+      const item = plainData(action.item || {}, { maxBytes: 60000 });
+      must(item && typeof item.name === 'string' && item.name.trim(), 'Name fehlt');
+      item.name = item.name.trim().slice(0, 80);
+      const list = state.homebrew[action.kind];
+      const i = item.id ? list.findIndex((x) => x.id === item.id) : -1;
+      if (i >= 0) list[i] = item;
+      else {
+        must(list.length < 300, 'Zu viele Einträge');
+        item.id = `hb_${newId('').slice(0, 12)}`;
+        list.push(item);
+      }
+      return { id: item.id };
+    }
+    case 'homebrew.delete': {
+      if (!isDM) deny();
+      must(HOMEBREW_KINDS.includes(action.kind), 'Unbekannte Art');
+      state.homebrew[action.kind] = state.homebrew[action.kind].filter((x) => x.id !== action.id);
+      return {};
+    }
+    case 'homebrew.import': {
+      // Homebrew-Paket (JSON) übernehmen: gleiche IDs werden ersetzt, neue kommen dazu
+      if (!isDM) deny();
+      const pack = plainData(action.pack || {}, { maxBytes: 800000, maxArr: 400 });
+      let n = 0;
+      for (const k of HOMEBREW_KINDS) {
+        for (const item of Array.isArray(pack[k]) ? pack[k] : []) {
+          if (!item || typeof item.name !== 'string' || !item.name.trim()) continue;
+          const id = typeof item.id === 'string' && /^hb_[A-Za-z0-9_-]{1,40}$/.test(item.id) ? item.id : `hb_${newId('').slice(0, 12)}`;
+          const list = state.homebrew[k];
+          const i = list.findIndex((x) => x.id === id);
+          const clean = { ...item, id, name: item.name.trim().slice(0, 80) };
+          if (i >= 0) list[i] = clean; else if (list.length < 300) list.push(clean); else continue;
+          n++;
+        }
+      }
+      return { count: n };
+    }
+
     case 'dice.custom': {
       // Spezialwürfel: Seiten mit eigener Beschriftung
       const die = state.customDice.find((d) => d.id === action.dieId); must(die, 'Würfel nicht gefunden');
@@ -1560,6 +1635,7 @@ function sharedForPlayers(state, usedAssets) {
     coinNames: state.settings.coinNames,
     coinImages: state.settings.coinImages,
     helpTexts: state.helpTexts,
+    homebrew: state.homebrew, // eigene Regelinhalte: alle Spieler brauchen sie im Charakter-Assistenten
   };
 }
 
@@ -1665,5 +1741,5 @@ module.exports = {
   MAX_SEATS, configureSeats, seatCount, createInitialState, normalizeState, applyAction, ActionError,
   configureLanguage, viewForDM, viewForPlayer, viewForSpectator, exportableState, SPECTATOR, CHAT_MAX, ABILITIES, SKILLS, roughCondition, newId,
   sceneIdForSeat, tokenVisibleToSeat, pointRevealed, PING_COLORS, DM_PING_COLOR,
-  normalizeCharacter, normalizeNpc, newCharacter, newNpc, newScene, syncTokens,
+  normalizeCharacter, normalizeNpc, newCharacter, newNpc, newScene, syncTokens, HOMEBREW_KINDS,
 };

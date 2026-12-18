@@ -14,6 +14,8 @@ import { AbilitySheet } from './charsheet.js';
 import { Journal } from './journal.js';
 import { icon } from './icons.js';
 import { CardsUI } from './cards.js';
+import { SheetView } from './sheetview.js';
+import { Builder } from './builder.js';
 import { ChatPanel } from './chat.js';
 import { WorldMap } from './worldmap.js';
 import { setHelpOverrides } from './help.js';
@@ -30,6 +32,7 @@ let state = null;
 let sheet = null;
 let inv = null;
 let abilities = null;
+let sheetView = null;
 let tab = 'sheet';
 
 const sceneId = () => state && state.scenes[0] && state.scenes[0].id;
@@ -148,6 +151,7 @@ function renderTabs() {
   $$('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   $('#sheet').classList.toggle('hidden', tab !== 'sheet');
   $('#abilities').classList.toggle('hidden', tab !== 'abilities');
+  $('#sheetview').classList.toggle('hidden', tab !== 'sheetview');
   $('#inventory').classList.toggle('hidden', tab !== 'inventory');
 }
 $$('#tabs button').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; renderTabs(); }; });
@@ -189,6 +193,17 @@ function render() {
       onPatch: (patch) => conn.act({ type: 'character.update', id: me.id, patch }),
     });
     abilities.update(me);
+    // Charakterbogen-Ansicht mit Assistent für Erstellung und Stufenaufstieg
+    if (!sheetView) {
+      const myChar = () => state.characters.find((c) => c.seat === seat);
+      const onPatch = (patch) => conn.act({ type: 'character.update', id: myChar().id, patch });
+      sheetView = new SheetView($('#sheetview'), {
+        canEdit: true, getState: () => state, onPatch,
+        onCreate: () => Builder.open({ character: myChar(), state, onPatch, mode: 'create' }),
+        onLevelUp: () => Builder.open({ character: myChar(), state, onPatch, mode: 'levelup' }),
+      });
+    }
+    sheetView.update(me);
   }
   journal.update();
 }

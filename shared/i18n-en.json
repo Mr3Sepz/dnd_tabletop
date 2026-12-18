@@ -869,7 +869,112 @@
   "Gespeicherte Gegner aus einer Datei laden": "Load saved enemies from a file",
   "Gespeicherte Karte (Bild mit Raster) als neue Szene laden": "Load a saved map (image with grid) as a new scene",
   "Kartenbild mit Raster und Größe als Datei speichern, z. B. für ein anderes Abenteuer": "Save the map image with grid and size as a file, e.g. for another adventure",
-  "Datei wählen …": "Choose file …"
+  "Datei wählen …": "Choose file …",
+  "⤢ Groß": "⤢ Large",
+  "Bogen groß in der Bildmitte zeigen": "Show the sheet large in the middle",
+  "Charakter erstellen": "Create character",
+  "Neu erstellen": "Create anew",
+  "Stufe aufsteigen": "Level up",
+  "Mit „Charakter erstellen“ führt dich ein Assistent Schritt für Schritt durch Klasse, Spezies, Hintergrund, Attribute, Fertigkeiten, Zauber und Ausrüstung.": "“Create character” walks you step by step through class, species, background, ability scores, skills, spells and equipment.",
+  "Rettungswürfe": "Saving Throws",
+  "Fertigkeiten": "Skills",
+  "Passive Wahrnehmung": "Passive Perception",
+  "Trefferpunkte": "Hit Points",
+  "Trefferwürfel": "Hit Dice",
+  "Todesrettungswürfe": "Death Saves",
+  "Erfolg": "Success",
+  "Fehlschlag": "Failure",
+  "Rüstungsklasse": "Armor Class",
+  "Initiative": "Initiative",
+  "Bewegung": "Speed",
+  "Übungsbonus": "Proficiency Bonus",
+  "Ressourcen": "Resources",
+  "Merkmale und Talente": "Features and Feats",
+  "Übung mit": "Proficiencies",
+  "Zauber": "Spells",
+  "Attribut": "Ability",
+  "Zauber-SG": "Spell save DC",
+  "Angriff": "Attack",
+  "Zaubertricks": "Cantrips",
+  "Weitere": "Other",
+  "Regeltexte: System Reference Document 5.2 von Wizards of the Coast LLC, CC BY 4.0. Deutsche Begriffe: eigene Übersetzung.": "Rules text: System Reference Document 5.2 by Wizards of the Coast LLC, CC BY 4.0.",
+  "Merkmale erscheinen hier, sobald der Charakter mit dem Assistenten erstellt ist.": "Features appear here once the character has been created with the assistant.",
+  "Lädt Regeldaten …": "Loading rules …",
+  "Regeldaten konnten nicht geladen werden.": "Rules data could not be loaded.",
+  "Waffen und Angriffszauber trägst du im Reiter „Inventar“ bzw. „Charakter“ ein.": "Enter weapons and attack spells in the “Inventory” or “Character” tab.",
+  "Klasse, Spezies, Hintergrund": "Class, species, background",
+  "Attributswerte": "Ability scores",
+  "Fertigkeiten und Talente": "Skills and feats",
+  "Ausrüstung und Rüstung": "Equipment and armor",
+  "Zusammenfassung": "Summary",
+  "Stufenaufstieg": "Level up",
+  "– wählen –": "– choose –",
+  "Eigene Eingabe …": "Custom …",
+  "Klasse": "Class",
+  "Spezies": "Species",
+  "Abstammung": "Lineage",
+  "Wähle, was du spielen willst. Unter jeder Wahl steht, was sie bedeutet. Fehlt etwas, nimm „Eigene Eingabe“; dann rechnet der Assistent dort nichts aus.": "Choose what you want to play. Each choice explains what it means. If something is missing, use “Custom”; the assistant then calculates nothing there.",
+  "Standardreihe": "Standard array",
+  "Punktekauf": "Point buy",
+  "Eigene Werte": "Own values",
+  "Bonus durch den Hintergrund": "Background bonus",
+  "+2 und +1": "+2 and +1",
+  "+1, +1, +1": "+1, +1, +1",
+  "Zum Beispiel gewürfelt (4W6, den niedrigsten weglassen) oder vom DM vorgegeben.": "For example rolled (4d6, drop the lowest) or given by the DM.",
+  "Bitte eine Klasse wählen.": "Please choose a class.",
+  "Bitte eine Spezies wählen.": "Please choose a species.",
+  "Bitte eine Abstammung wählen.": "Please choose a lineage.",
+  "Bitte einen Hintergrund wählen.": "Please choose a background.",
+  "Jeder Wert der Standardreihe nur einmal.": "Use each value of the standard array once.",
+  "Zu viele Punkte ausgegeben.": "Too many points spent.",
+  "Hintergrund: +2 und +1 auf zwei verschiedene Attribute.": "Background: +2 and +1 on two different abilities.",
+  "Hintergrund: drei Attribute mit je +1 wählen.": "Background: choose three abilities with +1 each.",
+  "Fertigkeit der Spezies wählen.": "Choose the species skill.",
+  "Zwei Fertigkeiten für Expertise wählen.": "Choose two skills for Expertise.",
+  "Herkunftstalent der Spezies wählen.": "Choose the species origin feat.",
+  "Kampfstil wählen.": "Choose a fighting style.",
+  "Kampfstil": "Fighting style",
+  "Zu viele Zaubertricks.": "Too many cantrips.",
+  "Zu viele vorbereitete Zauber.": "Too many prepared spells.",
+  "Bitte eine Unterklasse wählen.": "Please choose a subclass.",
+  "Bitte ein Talent wählen.": "Please choose a feat.",
+  "Attribute erhöhen: +2 auf eines oder +1 auf zwei verschiedene.": "Increase abilities: +2 to one or +1 to two different ones.",
+  "Stufe 20 ist das Maximum.": "Level 20 is the maximum.",
+  "Herkunftstalent der Spezies": "Species origin feat",
+  "Expertise: zwei geübte Fertigkeiten (doppelter Übungsbonus)": "Expertise: two proficient skills (double proficiency bonus)",
+  "Erst Fertigkeiten wählen.": "Choose skills first.",
+  "K = Konzentration, R = Ritual. Antippen zeigt den Regeltext. Du kannst auch weniger wählen und den Rest später eintragen.": "K = concentration, R = ritual. Tap to show the rules text. You can choose fewer and add the rest later.",
+  "Regeltext": "Rules text",
+  "Startausrüstung der Klasse": "Class starting equipment",
+  "Startausrüstung des Hintergrunds": "Background starting equipment",
+  "Rüstung": "Armor",
+  "Keine Rüstung": "No armor",
+  "Schild (+2)": "Shield (+2)",
+  "Gold aus der gewählten Ausrüstung kommt in den Geldbeutel, Waffen landen mit Angriffs- und Schadenswerten im Reiter „Angriffe“, der Rest im Inventar.": "Gold from the chosen equipment goes into the purse, weapons get attack and damage values, the rest goes into the inventory.",
+  "Merkmale": "Features",
+  "Übernehmen überschreibt Attribute, Fertigkeiten, Trefferpunkte, Zauberplätze und RK dieses Charakters. Waffen, Inventar und Notizen kommen dazu. Alles bleibt danach von Hand änderbar.": "Apply overwrites ability scores, skills, hit points, spell slots and AC of this character. Weapons, inventory and notes are added. Everything stays editable by hand.",
+  "Unterklasse wählen": "Choose a subclass",
+  "Neu auf dieser Stufe": "New at this level",
+  "Attribute erhöhen oder Talent": "Increase abilities or feat",
+  "Epische Gabe oder Attribute": "Epic boon or abilities",
+  "Attribute erhöhen": "Increase abilities",
+  "Talent": "Feat",
+  "Epische Gabe": "Epic boon",
+  "– Talent wählen –": "– choose a feat –",
+  "Bringt das Talent selbst eine Attributserhöhung mit, trage sie danach im Reiter „Attribute“ ein.": "If the feat grants an ability increase itself, enter it afterwards in the “Abilities” tab.",
+  "Dieser Charakter wurde noch nicht mit dem Assistenten erstellt.": "This character has not been created with the assistant yet.",
+  "Regeln": "Rules",
+  "Klassen": "Classes",
+  "Unterklassen": "Subclasses",
+  "Hintergründe": "Backgrounds",
+  "Talente": "Feats",
+  "+ Neu": "+ New",
+  "Homebrew speichern (JSON)": "Save homebrew (JSON)",
+  "Homebrew laden …": "Load homebrew …",
+  "Lizenz der Regeltexte": "License of the rules text",
+  "Der Charakter-Assistent nutzt die frei lizenzierten Regeln des System Reference Document 5.2 (2024er Regeln): 12 Klassen mit je einer Unterklasse, 9 Spezies, 4 Hintergründe, 17 Talente, 339 Zauber. Was fehlt, legst du hier als Homebrew an; es erscheint dann bei allen im Assistenten.": "The character assistant uses the freely licensed rules of the System Reference Document 5.2 (2024 rules): 12 classes with one subclass each, 9 species, 4 backgrounds, 17 feats, 339 spells. Add what is missing here as homebrew; it then appears for everyone in the assistant.",
+  "Charakterbogen groß anzeigen, mit Assistent für Erstellung und Stufenaufstieg": "Show the character sheet large, with the assistant for creation and level-up",
+  "Durchschnitt": "Average"
  },
  "patterns": [
   [
@@ -1411,6 +1516,130 @@
   [
    "Der geladene Charakter ersetzt „(.+)“ auf Platz (\\d+)\\. Das Tagebuch des Spielers bleibt\\.",
    "The loaded character replaces “$1” in seat $2. The player’s diary stays."
+  ],
+  [
+   "Stufe (\\d+)",
+   "Level $1"
+  ],
+  [
+   "Stufe 1: (.+)",
+   "Level 1: $1"
+  ],
+  [
+   "Grad (\\d+)",
+   "Level $1"
+  ],
+  [
+   "Trefferwürfel W(\\d+)",
+   "Hit die d$1"
+  ],
+  [
+   "Wichtigstes Attribut: (.+)",
+   "Primary ability: $1"
+  ],
+  [
+   "Rettungswürfe: (.+)",
+   "Saving throws: $1"
+  ],
+  [
+   "Übung: (.+)",
+   "Proficiencies: $1"
+  ],
+  [
+   "Größe: (.+)",
+   "Size: $1"
+  ],
+  [
+   "Bewegung: (\\d+) ft \\((.+) m\\)",
+   "Speed: $1 ft"
+  ],
+  [
+   "Klasse: (\\d+) Fertigkeit\\(en\\) wählen",
+   "Class: choose $1 skill(s)"
+  ],
+  [
+   "Noch (\\d+) Klassen-Fertigkeit\\(en\\) wählen\\.",
+   "Choose $1 more class skill(s)."
+  ],
+  [
+   "Noch (-?\\d+) von 27 Punkten\\. 8 kostet nichts, 13 kostet 5, 14 kostet 7, 15 kostet 9\\.",
+   "$1 of 27 points left. 8 costs nothing, 13 costs 5, 14 costs 7, 15 costs 9."
+  ],
+  [
+   "Zaubertricks: (\\d+) von (\\d+)",
+   "Cantrips: $1 of $2"
+  ],
+  [
+   "Vorbereitete Zauber bis Grad (\\d+): (\\d+) von (\\d+)",
+   "Prepared spells up to level $1: $2 of $3"
+  ],
+  [
+   "Rüstungsklasse: (\\d+)",
+   "Armor Class: $1"
+  ],
+  [
+   "Stufenaufstieg: (.+)",
+   "Level up: $1"
+  ],
+  [
+   "(.+) ist jetzt Stufe (\\d+)",
+   "$1 is now level $2"
+  ],
+  [
+   "(.+) ist bereit",
+   "$1 is ready"
+  ],
+  [
+   "W(\\d+) würfeln(.*)",
+   "Roll d$1$2"
+  ],
+  [
+   "Durchschnitt \\((\\d+)\\)",
+   "Average ($1)"
+  ],
+  [
+   "(\\d+) × W(\\d+)",
+   "$1 × d$2"
+  ],
+  [
+   "Spezies: (\\d+) Fertigkeit wählen",
+   "Species: choose $1 skill"
+  ],
+  [
+   "Tipp: Als (.+) brauchst du vor allem (.+)\\. Gib dort den höchsten Wert hin, danach Konstitution \\(mehr Trefferpunkte\\)\\.",
+   "Tip: As a $1 you mainly need $2. Put your highest score there, then Constitution (more hit points)."
+  ],
+  [
+   "„(.+)“ gespeichert",
+   "“$1” saved"
+  ],
+  [
+   "(\\d+) Homebrew-Einträge geladen",
+   "$1 homebrew entries loaded"
+  ],
+  [
+   "Spezies \\((\\d+)\\)",
+   "Species ($1)"
+  ],
+  [
+   "Klassen \\((\\d+)\\)",
+   "Classes ($1)"
+  ],
+  [
+   "Unterklassen \\((\\d+)\\)",
+   "Subclasses ($1)"
+  ],
+  [
+   "Hintergründe \\((\\d+)\\)",
+   "Backgrounds ($1)"
+  ],
+  [
+   "Talente \\((\\d+)\\)",
+   "Feats ($1)"
+  ],
+  [
+   "Zauber \\((\\d+)\\)",
+   "Spells ($1)"
   ]
  ]
 }
